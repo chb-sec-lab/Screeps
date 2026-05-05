@@ -65,7 +65,12 @@ class RemoteManager {
             const exits = baseRoom.find(exitDir);
             if (exits.length > 0) {
                 // Den Ausgangs-Block finden, der dem Storage am nächsten liegt (oder die Mitte des Ausgangs)
-                const exitPos = baseRoom.storage ? baseRoom.storage.pos.findClosestByRange(exits) : exits[Math.floor(exits.length / 2)];
+                let exitPos;
+                if (baseRoom.storage && baseRoom.storage.pos) {
+                    exitPos = baseRoom.storage.pos.findClosestByRange(exits);
+                } else {
+                    exitPos = exits[Math.floor(exits.length / 2)];
+                }
                 if (exitPos) {
                     // 1. Prüfen, ob hier im Umkreis von 3 Feldern schon ein Link steht oder geplant ist
                     const nearbyLinks = exitPos.findInRange(FIND_MY_STRUCTURES, 3, { filter: s => s.structureType === STRUCTURE_LINK });

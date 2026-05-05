@@ -9,13 +9,24 @@ module.exports = {
      * @returns {boolean} True if the creep is fleeing, false otherwise.
      */
     fleeFromHostiles: function(creep) {
-        const hostileCreeps = creep.room.find(FIND_HOSTILE_CREEPS, {
-            filter: c => c.body.some(p => p.type === ATTACK || p.type === RANGED_ATTACK || p.type === HEAL)
-        });
-        const hostileCores = creep.room.find(FIND_HOSTILE_STRUCTURES, {
-            filter: s => s.structureType === STRUCTURE_INVADER_CORE
-        });
-        const threats = [...hostileCreeps, ...hostileCores];
+        // --- CPU OPTIMIZATION: Cache threats per room per tick ---
+        if (!global.threatCache) global.threatCache = {};
+        if (!global.threatCache[creep.room.name] || global.threatCache.tick !== Game.time) {
+            const hostileCreeps = creep.room.find(FIND_HOSTILE_CREEPS, {
+                filter: c => c.body.some(p => p.type === ATTACK || p.type === RANGED_ATTACK || p.type === HEAL)
+            });
+            const hostileCores = creep.room.find(FIND_HOSTILE_STRUCTURES, {
+                filter: s => s.structureType === STRUCTURE_INVADER_CORE
+            });
+            
+            global.threatCache[creep.room.name] = {
+                threats: [...hostileCreeps, ...hostileCores],
+                tick: Game.time
+            };
+        }
+
+        const threats = global.threatCache[creep.room.name].threats;
+        // --- END CPU OPTIMIZATION ---
 
         if (threats.length > 0) {
             const closeThreats = threats.filter(h => creep.pos.getRangeTo(h) <= 5);
