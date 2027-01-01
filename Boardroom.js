@@ -93,6 +93,10 @@ class Boardroom {
         // 2. Finde alle verfügbaren Spawns im Imperium
         const idleSpawns = Object.values(Game.spawns).filter(s => !s.spawning);
         if (idleSpawns.length === 0) return;
+        const remainingEnergy = {};
+        for (const spawn of idleSpawns) {
+            remainingEnergy[spawn.room.name] = spawn.room.energyAvailable;
+        }
 
         const utils = require('utils');
         // 3. Iteriere durch die Anfragen und finde den besten Spawn für jede
@@ -105,7 +109,7 @@ class Boardroom {
 
             // Finde den nächstgelegenen, freien Spawn, der genug Energie hat
             for (const spawn of idleSpawns) {
-                const body = utils.getOptimalBody(request.role, spawn.room.energyAvailable);
+                const body = utils.getOptimalBody(request.role, remainingEnergy[spawn.room.name]);
                 if (!body) continue; // Nicht genug Energie im Raum dieses Spawns
 
                 let distance = Game.map.getRoomLinearDistance(spawn.room.name, targetRoom);
@@ -129,12 +133,14 @@ class Boardroom {
             }
 
             if (bestSpawn) {
-                const body = utils.getOptimalBody(request.role, bestSpawn.room.energyAvailable);
+                const body = utils.getOptimalBody(request.role, remainingEnergy[bestSpawn.room.name]);
                 const name = rolesConfig.generateName(request.role);
                 const spawnMemory = Object.assign({ role: request.role, office: bestSpawn.room.name }, request.memory);
 
                 const result = bestSpawn.spawnCreep(body, name, { memory: spawnMemory });
                 if (result === OK) {
+                    remainingEnergy[bestSpawn.room.name] -= body.reduce((cost, part) =>
+                        cost + BODYPART_COST[part], 0);
                     console.log(`[Boardroom] Global Spawn: ${bestSpawn.name} in ${bestSpawn.room.name} is spawning ${request.role} for ${targetRoom}.`);
                     _.pull(idleSpawns, bestSpawn); // Entferne den Spawn aus der Liste der freien Spawns für diesen Tick
                     if (idleSpawns.length === 0) return; // Alle Spawns sind jetzt beschäftigt

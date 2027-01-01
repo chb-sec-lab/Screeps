@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T00:42:53Z`
+- Context: Review of Nuker, Factory, Labs, Observer and additional Spawns.
+- Observation: Labs and Factory had conditional production logic; Observer and Nuker were only construction targets. The global spawner did not reserve shared room energy for multiple spawn intents, and per-role deficits generated only one local request per tick.
+- Impact: High-RCL structures could remain idle, Observer vision could not feed expansion, and multiple Spawns could overbook the same energy.
+- Action: Added Observer frontier scanning with next-tick inventory capture, bounded multi-request queues, per-room spawn energy budgeting, read-only infrastructure status and opt-in Nuker loading. Nuker targeting and firing remain manual.
+- Evidence: Local syntax and mock checks cover Observer visibility, shared spawn energy and Nuker opt-in. Actual game production, construction, Observer vision and launch readiness remain unverified.
+
 - Date-Time (UTC): `2027-01-01T00:35:59Z`
 - Context: Documentation quality review before committing the 9.5.3 documentation revision.
 - Observation: The overview treated configured rooms and an old GCL as live status; the runbook described role counts as quotas; RemoteManager notes named a nonexistent defender role and claimed stationary mining. The generated site also flattened nested historical lists.

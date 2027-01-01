@@ -80,19 +80,23 @@ class RoomManager {
             const queued = this.spawnQueue.filter(q => q.role === role && q.memory[memoryKey] === this.roomName).length;
             return live + queued;
         };
+        const requestMissing = (role, memoryKey, desired, memory, priority) => {
+            const missing = Math.min(3, Math.max(0, desired - count(role, memoryKey)));
+            for (let i = 0; i < missing; i++) this.queueSpawn(role, memory, priority);
+        };
 
         // OPTIMIZATION: "Fact-Based Scaling" can start at RCL 3, as a 5-WORK harvester is buildable.
         let maxHarvesters = (rcl >= 3) ? (inv ? inv.sources : 1) : (inv ? inv.sources * 2 : 2);
         if (config && config.harvesters !== undefined) maxHarvesters = config.harvesters;
         else if (rolesConfig.COUNTS.harvester !== undefined) maxHarvesters = rolesConfig.COUNTS.harvester;
 
-        if (count('harvester', 'targetRoom') < maxHarvesters) this.queueSpawn('harvester', { targetRoom: this.roomName }, 10);
-        if (count('hauler', 'workRoom') < h) this.queueSpawn('hauler', { workRoom: this.roomName }, 20);
-        if (count('upgrader', 'targetRoom') < 1) this.queueSpawn('upgrader', { targetRoom: this.roomName }, 22); // Anti-Downgrade Fix
-        if (count('builder', 'workRoom') < b) this.queueSpawn('builder', { workRoom: this.roomName }, 30);
-        if (count('upgrader', 'targetRoom') < u) this.queueSpawn('upgrader', { targetRoom: this.roomName }, 40);
-        if (count('repairer', 'workRoom') < r) this.queueSpawn('repairer', { workRoom: this.roomName }, 50);
-        if (count('scavenger', 'workRoom') < s) this.queueSpawn('scavenger', { workRoom: this.roomName }, 60);
+        requestMissing('harvester', 'targetRoom', maxHarvesters, { targetRoom: this.roomName }, 10);
+        requestMissing('hauler', 'workRoom', h, { workRoom: this.roomName }, 20);
+        requestMissing('upgrader', 'targetRoom', 1, { targetRoom: this.roomName }, 22); // Anti-Downgrade
+        requestMissing('builder', 'workRoom', b, { workRoom: this.roomName }, 30);
+        requestMissing('upgrader', 'targetRoom', u, { targetRoom: this.roomName }, 40);
+        requestMissing('repairer', 'workRoom', r, { workRoom: this.roomName }, 50);
+        requestMissing('scavenger', 'workRoom', s, { workRoom: this.roomName }, 60);
 
         // --- Advanced Economy (RCL 6+) ---
         if (rcl >= 6) {

@@ -62,6 +62,13 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 - Manuelle `room.memory.reaction = ['H', 'O']` und `room.memory.factoryJob = { produce: 'utrium_bar' }` haben Vorrang. Fehlende Fabrikzutaten werden aus `COMMODITIES` ergänzt.
 - Ohne manuellen Auftrag verarbeitet die Automatik nur verfügbare Grundmineral-Paare und einfache Fabrikrezepte bei Energie- und Rohstoffüberschuss. Sie begrenzt den Lagerbestand des Produkts auf 2000 Einheiten. `room.memory.autoIndustry = false` schaltet nur automatische Aufträge ab; manuelle Aufträge und Aufräumen bleiben aktiv.
 
+## RCL-8-Strukturen und mehrere Spawns
+
+- `utils.planner` legt Baustellen für zusätzliche Spawns, Observer und Nuker gemäß `CONTROLLER_STRUCTURES` an. Das Spiel erlaubt pro Raum bis RCL 6 einen Spawn, bei RCL 7 zwei und bei RCL 8 drei. Ein vierter Spawn kann nur in einem anderen eigenen Raum stehen.
+- Der `Boardroom` nutzt alle freien Spawns des Imperiums. Er reserviert das verfügbare Raum-Energiebudget für bereits angeforderte Creeps, damit mehrere Spawns im selben Tick nicht dieselbe Energie einplanen.
+- Ein Observer erkundet Räume innerhalb von zehn Raumübergängen. Sein Ziel wird im Folgetick gescannt und der Kandidatenliste zugeführt; bei fehlendem Observer bleibt die Scout-Aufklärung aktiv.
+- Ein Nuker wird ohne `room.memory.armNuker = true` weder befüllt noch abgefeuert. Mit diesem Flag liefert ein Chemist verfügbares Ghodium und Energie oberhalb einer lokalen Reserve von 50000. Ein Abschuss und die Wahl des Zielraums erfolgen nicht automatisch.
+
 ## Verteidigungs- und Wartungsrichtlinie
 
 - Verteidiger werden bei Bedarf gespawnt, wenn Feinde in `CORE`- oder `REMOTE`-Räumen entdeckt werden.

@@ -31,10 +31,19 @@ module.exports = {
         const factory = room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_FACTORY })[0];
         const reaction = production.getReaction(room, layout);
         const job = production.getFactoryJob(room, factory);
+        const nukerSupply = production.getNukerSupply(room);
 
         // Always finish a delivery before collecting another resource.
         const carried = Object.keys(creep.store).find(r => creep.store[r] > 0);
         if (carried) {
+            if (creep.memory.deliveryTarget === 'nuker' && nukerSupply &&
+                nukerSupply.resource === carried &&
+                nukerSupply.nuker.store.getFreeCapacity(carried) > 0) {
+                if (act(creep, 'transfer', nukerSupply.nuker, carried) === OK) {
+                    delete creep.memory.deliveryTarget;
+                }
+                return;
+            }
             if (reaction && layout) {
                 const input = carried === reaction[0] ? layout.first :
                     carried === reaction[1] ? layout.second : null;
@@ -55,6 +64,7 @@ module.exports = {
             else creep.say('No Sink');
             return;
         }
+        if (!nukerSupply) delete creep.memory.deliveryTarget;
 
         // Remove products and leftovers before refilling inputs.
         if (factory) {
@@ -72,6 +82,17 @@ module.exports = {
                 reaction && reaction[1];
             if (resource && (!isInput || resource !== expected)) {
                 act(creep, 'withdraw', lab, resource);
+                return;
+            }
+        }
+
+        // Arming is an explicit room setting; share technician time with industry.
+        if (nukerSupply && (creep.memory.deliveryTarget === 'nuker' ||
+            Game.time % 2 === 0 || !reaction && !job)) {
+            const source = sourceFor(room, nukerSupply.resource);
+            if (source) {
+                const result = act(creep, 'withdraw', source, nukerSupply.resource);
+                if (result === OK || result === ERR_NOT_IN_RANGE) creep.memory.deliveryTarget = 'nuker';
                 return;
             }
         }

@@ -9,6 +9,7 @@ const towerLogic = require('structure.tower');
 const linkLogic = require('structure.link');
 const labLogic = require('structure.lab');
 const factoryLogic = require('structure.factory');
+const observerLogic = require('structure.observer');
 const planner = require('utils.planner');
 const inventory = require('utils.inventory');
 const market = require('utils.market');
@@ -111,6 +112,30 @@ global.industryStatus = function(roomName) {
         factory: !!factory, factoryJob: job && job.produce, components });
 };
 
+global.infrastructureStatus = function(roomName) {
+    const reports = Object.values(Game.rooms).filter(room => room.controller && room.controller.my &&
+        (!roomName || room.name === roomName)).map(room => {
+        const structures = room.find(FIND_MY_STRUCTURES);
+        const sites = room.find(FIND_CONSTRUCTION_SITES);
+        const spawns = room.find(FIND_MY_SPAWNS);
+        const nuker = structures.find(s => s.structureType === STRUCTURE_NUKER);
+        return {
+            room: room.name, rcl: room.controller.level,
+            spawns: spawns.map(s => ({ name: s.name, busy: !!s.spawning })),
+            spawnLimit: CONTROLLER_STRUCTURES[STRUCTURE_SPAWN][room.controller.level] || 0,
+            spawnSites: sites.filter(s => s.structureType === STRUCTURE_SPAWN).length,
+            labs: structures.filter(s => s.structureType === STRUCTURE_LAB).length,
+            factory: structures.some(s => s.structureType === STRUCTURE_FACTORY),
+            observer: structures.some(s => s.structureType === STRUCTURE_OBSERVER),
+            observing: room.memory.observerPending && room.memory.observerPending.room || null,
+            nuker: nuker ? { energy: nuker.store[RESOURCE_ENERGY] || 0,
+                ghodium: nuker.store[RESOURCE_GHODIUM] || 0,
+                cooldown: nuker.cooldown, arming: room.memory.armNuker === true } : null
+        };
+    });
+    return JSON.stringify(reports);
+};
+
 module.exports.loop = function () {
     // --- CPU CIRCUIT BREAKER ---
     // Verhindert den finalen Absturz: Überspringt Ticks, wenn das Bucket leerläuft!
@@ -122,6 +147,12 @@ module.exports.loop = function () {
     // --- AUTO-EXPANSION TARGET OVERRIDE ---
     if (Memory.empire && Memory.empire.targetRoom) {
         rooms.TARGET = Memory.empire.targetRoom;
+    }
+
+    // Observer vision arrives one tick later and must be captured before the
+    // periodic inventory scan can skip this tick.
+    for (const room of Object.values(Game.rooms)) {
+        if (room.controller && room.controller.my) observerLogic.run(room);
     }
 
     // --- INVENTORY SCAN ---

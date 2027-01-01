@@ -144,14 +144,29 @@ function getFactoryJob(room, factory) {
     return { produce: choices[0].produce, components: choices[0].components };
 }
 
+function getNukerSupply(room) {
+    if (room.memory.armNuker !== true) return null;
+    const nuker = room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_NUKER })[0];
+    if (!nuker) return null;
+    if (nuker.store.getFreeCapacity(RESOURCE_GHODIUM) > 0 &&
+        stock(room, RESOURCE_GHODIUM) + inTransit(room, RESOURCE_GHODIUM) > 0) {
+        return { nuker, resource: RESOURCE_GHODIUM };
+    }
+    if (nuker.store.getFreeCapacity(RESOURCE_ENERGY) > 0 &&
+        stock(room, RESOURCE_ENERGY) + inTransit(room, RESOURCE_ENERGY) > 50000) {
+        return { nuker, resource: RESOURCE_ENERGY };
+    }
+    return null;
+}
+
 function hasWork(room) {
     if (!room.storage && !room.terminal) return false;
     const layout = getLabLayout(room);
     const factory = room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_FACTORY })[0];
-    if (getReaction(room, layout) || getFactoryJob(room, factory)) return true;
+    if (getReaction(room, layout) || getFactoryJob(room, factory) || getNukerSupply(room)) return true;
     if (layout && [layout.first, layout.second, ...layout.outputs].some(l =>
         Object.keys(l.store).some(r => r !== RESOURCE_ENERGY && l.store[r] > 0))) return true;
     return !!(factory && Object.keys(factory.store).some(r => r !== RESOURCE_ENERGY && factory.store[r] > 0));
 }
 
-module.exports = { stock, getLabLayout, getReaction, getFactoryJob, hasWork };
+module.exports = { stock, getLabLayout, getReaction, getFactoryJob, getNukerSupply, hasWork };

@@ -8,12 +8,14 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Scout inventory with owner, reservation, sources, minerals, hostile units and Invader Cores.
 - Ranked expansion candidates with explicit exclusion reasons and a first-spawn pioneer mission.
 - Manual and bounded automatic lab/factory jobs with Chemist logistics.
+- Observer scouting feeds the same room inventory; all idle Spawns share a per-room energy budget; optional Nuker loading is supported.
 
 ## Validation still open
 
 - Observe a complete lab and factory production cycle in the game and record room, tick, resource amounts and errors.
 - Check candidate ranking after a scout scan and after the next 1000-tick refresh; verify that unsafe and stale rooms are excluded.
 - Observe a new claim through first-spawn completion before describing expansion as fully autonomous.
+- Confirm Observer next-tick vision, RCL 7/8 Spawn usage, and Nuker loading only when deliberately enabled.
 - Compare CPU, spawn utilization and energy balance before and after the change. Use game logs or the UI, not code inspection alone.
 
 ## Next engineering decisions

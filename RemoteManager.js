@@ -26,12 +26,10 @@ class RemoteManager {
         const currentMiners = this.countCreeps('remoteMiner', territoryName, roomManager);
         const currentHaulers = this.countCreeps('remoteHauler', territoryName, roomManager);
         
-        if (currentMiners < (config.miners || 0)) {
-            console.log(`[RemoteManager] Requesting Miner for ${territoryName}`);
+        for (let i = currentMiners; i < Math.min(config.miners || 0, currentMiners + 3); i++) {
             roomManager.queueSpawn('remoteMiner', { targetRoom: territoryName, homeRoom: this.officeName }, 40);
         }
-        if (currentHaulers < (config.haulers || 0)) {
-            console.log(`[RemoteManager] Requesting Hauler for ${territoryName}`);
+        for (let i = currentHaulers; i < Math.min(config.haulers || 0, currentHaulers + 3); i++) {
             roomManager.queueSpawn('remoteHauler', { targetRoom: territoryName, homeRoom: this.officeName }, 45);
         }
 

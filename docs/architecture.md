@@ -36,6 +36,12 @@ Die Creep-Anforderungen werden von den `RoomManager`-Instanzen als priorisierte 
 
 `utils.production` wählt ein Lab-Layout auch für manuell gebaute Labore, berechnet konservative automatische Aufträge und respektiert manuelle Vorgaben. `RoomManager` fragt dort tatsächlichen Chemist-Bedarf ab; `role.chemist` transportiert Reagenzien, Fabrikzutaten und Produkte. `structure.lab` und `structure.factory` führen denselben gewählten Auftrag aus. Der Status ist über `industryStatus(roomName)` sichtbar.
 
+## Observer, Nuker und Spawn-Kapazität
+
+`structure.observer` beobachtet den ältesten bekannten oder noch unbekannten Raum seiner begrenzten Nachbarschaft. Die Sicht erscheint erst im nächsten Tick; das Modul scannt sie vor der normalen Inventar-Routine und erweitert damit die Aufklärungsfront. `utils.expansion` bewertet die neuen Daten weiterhin nach denselben Sicherheitsregeln.
+
+Der globale Spawner behandelt alle Einträge in `Game.spawns` gleich. Mehrere Spawns desselben Raums teilen ein pro Tick geführtes Energiebudget. `RoomManager` kann bei größeren Defiziten mehrere Anforderungen derselben Rolle einstellen. Der Nuker ist eine opt-in Lageraufgabe des Chemists; es gibt keine automatische Zielwahl und keinen automatischen Abschuss.
+
 ## Logging and Learning Loop
 
 - **Heartbeat Logs:** Liefern alle 20 Ticks einen Zustands-Snapshot der gesamten Kolonie.

@@ -42,6 +42,13 @@
 <p><code>Memory.rooms['W7N8'].factoryJob = { produce: 'utrium_bar' }</code></p>
 <ul><li>Diagnose idle Chemists and missing reagents or factory ingredients:</li></ul>
 <p><code>industryStatus('W7N8')</code></p>
+<ul><li>Inspect built Spawns, their RCL limit, Labs, Factory, Observer and Nuker charge:</li></ul>
+<p><code>infrastructureStatus('W7N8')</code></p>
+<ul><li>Request local Nuker loading only when its energy and Ghodium cost are intended:</li></ul>
+<p><code>Memory.rooms['W7N8'].armNuker = true</code></p>
+<ul><li>Stop further Nuker loading:</li></ul>
+<p><code>Memory.rooms['W7N8'].armNuker = false</code></p>
+<ul><li>The code never chooses a nuke target or calls <code>launchNuke</code>. Verify charge and target in the game before issuing any manual launch command.</li></ul>
 <ul><li>A Chemist can remain idle when a manual job has no local ingredients. Check the <code>reagents</code> and <code>components</code> fields. <code>labsReady: false</code> means no compatible three-lab layout; <code>factory: false</code> means no factory is built. Automatic jobs need local reserves above their configured thresholds.</li></ul>
 <ul><li>Disable automatic production in one room while retaining manual jobs and cleanup:</li></ul>
 <p><code>Memory.rooms['W7N8'].autoIndustry = false</code></p></section>
@@ -53,8 +60,8 @@
 <p><code>Memory.remoteRooms['W9N6']</code></p>
 <ul><li>Get current scout intelligence for a room:</li></ul>
 <p><code>Memory.inventory.rooms['W9N6']</code></p></section>
-    <section class="card"><h2>Verification after deployment</h2><ul><li>Compare the repository and game script directories with a file hash or byte comparison; copying files alone does not prove that the game executed them.</li><li>In the game console, run <code>industryStatus('W7N8')</code>, <code>expansionCandidates(20)</code> and <code>intel()</code>. <code>expansionCandidates</code> updates every 1000 ticks, so an initially empty list can be normal.</li><li>Inspect at least one full production cycle: Chemist withdraws ingredients, delivers them, the lab or factory produces, and the Chemist removes the result. Record the room, tick, resource and any error code.</li><li>Confirm that a dangerous or stale room is excluded for the stated reason and that an eligible room has a finite route. Check <code>Memory.empire.targetRoom</code> before assuming a claim has begun.</li><li>Add measured outcomes to <code>observations.md</code>. Keep an unverified claim labeled as such until game logs or the UI establish it.</li></ul></section>
+    <section class="card"><h2>Verification after deployment</h2><ul><li>Compare the repository and game script directories with a file hash or byte comparison; copying files alone does not prove that the game executed them.</li><li>In the game console, run <code>industryStatus('W7N8')</code>, <code>expansionCandidates(20)</code> and <code>intel()</code>. <code>expansionCandidates</code> updates every 1000 ticks, so an initially empty list can be normal.</li><li>Inspect at least one full production cycle: Chemist withdraws ingredients, delivers them, the lab or factory produces, and the Chemist removes the result. Record the room, tick, resource and any error code.</li><li>At RCL 8, check that <code>infrastructureStatus(roomName)</code> reports an Observer target and that its room appears in <code>intel()</code> on the next tick. Check that additional Spawns build and each can spawn when the room has enough energy.</li><li>Confirm that a dangerous or stale room is excluded for the stated reason and that an eligible room has a finite route. Check <code>Memory.empire.targetRoom</code> before assuming a claim has begun.</li><li>Add measured outcomes to <code>observations.md</code>. Keep an unverified claim labeled as such until game logs or the UI establish it.</li></ul></section>
   </main>
-  <footer class="shell footer"><p>Docs version <code>9.5.3</code> | Released (UTC) <code>2027-01-01T00:35:59Z</code></p></footer>
+  <footer class="shell footer"><p>Docs version <code>9.5.4</code> | Released (UTC) <code>2027-01-01T00:42:53Z</code></p></footer>
 </body>
 </html>
