@@ -6,9 +6,9 @@ Hub | Overview | Manifest | Principles | Architecture | Runbook | Observations |
 
 SCOS is a production-oriented Screeps system focused on stability, observability, and scalable multi-room expansion.
 
-- Documentation version: `9.5.4`
+- Documentation version: `9.5.5`
 - Kernel: Modular Colony Architecture (MCA) with decentralized, per-room managers.
-- Runtime status: At the local file comparison on 2027-01-01, the game script directory matched the repository. Current GCL, colony health, and production results require in-game checks.
+- Runtime status: A prior local file comparison on 2027-01-01 matched the then-current repository. Changes since that comparison require deployment and in-game checks; current GCL, colony health, and production results are unverified.
 
 ## Active Topology
 
@@ -29,6 +29,8 @@ The expander selects a recently scouted, safely reachable room from all mature b
 `expansionCandidates()` lists scored rooms with reasons for rejection. `industryStatus(roomName)` reports lab and factory jobs, ingredients and Chemist count.
 
 `infrastructureStatus(roomName)` reports Spawns, Labs, Factory, Observer and Nuker readiness. Observer intel is collected automatically; Nuker loading requires an explicit room flag and firing remains manual.
+
+Terminal energy and Power Spawn cargo are included in `infrastructureStatus(roomName)`. Haulers replenish Terminal energy from a well stocked Storage; Power Spawn processing requires an explicit room flag.
 
 ## Observability Model
 

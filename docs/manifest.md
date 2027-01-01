@@ -68,6 +68,8 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 - Der `Boardroom` nutzt alle freien Spawns des Imperiums. Er reserviert das verfügbare Raum-Energiebudget für bereits angeforderte Creeps, damit mehrere Spawns im selben Tick nicht dieselbe Energie einplanen.
 - Ein Observer erkundet Räume innerhalb von zehn Raumübergängen. Sein Ziel wird im Folgetick gescannt und der Kandidatenliste zugeführt; bei fehlendem Observer bleibt die Scout-Aufklärung aktiv.
 - Ein Nuker wird ohne `room.memory.armNuker = true` weder befüllt noch abgefeuert. Mit diesem Flag liefert ein Chemist verfügbares Ghodium und Energie oberhalb einer lokalen Reserve von 50000. Ein Abschuss und die Wahl des Zielraums erfolgen nicht automatisch.
+- Terminal: `utils.market` sendet bei Überschuss Energie und Mineralien zwischen eigenen Räumen, kauft Energie bei Knappheit und verkauft Mineralüberschüsse. Hauler halten bei mehr als 10000 Energie im Storage bis zu 10000 Energie im Terminal für Transaktionskosten bereit. Marktgeschäfte hängen außerdem von Credits, Angeboten, Cooldown und Terminal-Verbindung ab.
+- Power Spawn: Bauplanung ist aktiv. `room.memory.processPower = true` erlaubt einem Chemist, vorhandenes Power und Energie oberhalb einer lokalen Reserve von 50000 anzuliefern; `structure.powerSpawn` verarbeitet dann höchstens eine Einheit pro Tick. Ohne Flag bleibt die Struktur ungenutzt. Power-Beschaffung und Power-Creep-Steuerung sind keine automatischen Funktionen.
 
 ## Verteidigungs- und Wartungsrichtlinie
 

@@ -3,7 +3,9 @@ const survival = require('utils.survival');
 const production = require('utils.production');
 
 function sourceFor(room, resource) {
-    return [room.terminal, room.storage].find(s => s && s.store[resource] > 0);
+    const sources = resource === RESOURCE_ENERGY ? [room.storage, room.terminal] :
+        [room.terminal, room.storage];
+    return sources.find(s => s && s.store[resource] > 0);
 }
 
 function sinkFor(room, resource) {
@@ -32,6 +34,7 @@ module.exports = {
         const reaction = production.getReaction(room, layout);
         const job = production.getFactoryJob(room, factory);
         const nukerSupply = production.getNukerSupply(room);
+        const powerSupply = production.getPowerSpawnSupply(room);
 
         // Always finish a delivery before collecting another resource.
         const carried = Object.keys(creep.store).find(r => creep.store[r] > 0);
@@ -43,6 +46,17 @@ module.exports = {
                     delete creep.memory.deliveryTarget;
                 }
                 return;
+            }
+            if (creep.memory.deliveryTarget === 'powerSpawn' && room.memory.processPower === true) {
+                const powerSpawn = room.find(FIND_MY_STRUCTURES, {
+                    filter: s => s.structureType === STRUCTURE_POWER_SPAWN
+                })[0];
+                if (powerSpawn && powerSpawn.store.getFreeCapacity(carried) > 0) {
+                    if (act(creep, 'transfer', powerSpawn, carried) === OK) {
+                        delete creep.memory.deliveryTarget;
+                    }
+                    return;
+                }
             }
             if (reaction && layout) {
                 const input = carried === reaction[0] ? layout.first :
@@ -64,7 +78,7 @@ module.exports = {
             else creep.say('No Sink');
             return;
         }
-        if (!nukerSupply) delete creep.memory.deliveryTarget;
+        if (!nukerSupply && !powerSupply) delete creep.memory.deliveryTarget;
 
         // Remove products and leftovers before refilling inputs.
         if (factory) {
@@ -86,13 +100,20 @@ module.exports = {
             }
         }
 
-        // Arming is an explicit room setting; share technician time with industry.
-        if (nukerSupply && (creep.memory.deliveryTarget === 'nuker' ||
-            Game.time % 2 === 0 || !reaction && !job)) {
-            const source = sourceFor(room, nukerSupply.resource);
+        // Share technician time between optional high-RCL structures and industry.
+        const specialSupply = (creep.memory.deliveryTarget === 'nuker' && nukerSupply) ||
+            (creep.memory.deliveryTarget === 'powerSpawn' && powerSupply) ||
+            (nukerSupply && powerSupply ?
+                (Math.floor(Game.time / 2) % 2 === 0 ? nukerSupply : powerSupply) :
+                nukerSupply || powerSupply);
+        if (specialSupply && (creep.memory.deliveryTarget || Game.time % 2 === 0 ||
+            !reaction && !job)) {
+            const source = sourceFor(room, specialSupply.resource);
             if (source) {
-                const result = act(creep, 'withdraw', source, nukerSupply.resource);
-                if (result === OK || result === ERR_NOT_IN_RANGE) creep.memory.deliveryTarget = 'nuker';
+                const result = act(creep, 'withdraw', source, specialSupply.resource);
+                if (result === OK || result === ERR_NOT_IN_RANGE) {
+                    creep.memory.deliveryTarget = specialSupply.nuker ? 'nuker' : 'powerSpawn';
+                }
                 return;
             }
         }

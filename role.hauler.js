@@ -56,7 +56,15 @@ module.exports = {
                 });
             }
 
-            // P3: Controller Container/Link (for upgraders)
+            // P3: Keep a shipping reserve in the Terminal when Storage can afford it.
+            if (!target && creep.room.terminal && creep.room.storage &&
+                creep.room.storage.store[RESOURCE_ENERGY] > 10000 &&
+                creep.room.terminal.store[RESOURCE_ENERGY] < 10000 &&
+                creep.room.terminal.store.getFreeCapacity(RESOURCE_ENERGY) > 0) {
+                target = creep.room.terminal;
+            }
+
+            // P4: Controller Container/Link (for upgraders)
             if (!target && creep.room.controller) {
                 target = creep.pos.findClosestByRange(FIND_STRUCTURES, { filter: s => s.id !== creep.memory.unreachableTargetId &&
                     (s.structureType === STRUCTURE_CONTAINER || s.structureType === STRUCTURE_LINK) &&
@@ -65,7 +73,7 @@ module.exports = {
                 });
             }
 
-            // P4: Storage (final dump)
+            // P5: Storage (final dump)
             if (!target) {
                 target = creep.room.storage;
                 if (target && (target.id === creep.memory.unreachableTargetId || target.store.getFreeCapacity(RESOURCE_ENERGY) === 0)) target = null;
@@ -154,5 +162,10 @@ function hasUrgentSink(room) {
             s.structureType === STRUCTURE_TOWER &&
             s.store.getFreeCapacity(RESOURCE_ENERGY) > 200 // Only if it needs a decent amount
     }).length > 0;
-    return needsTowerEnergy;
+    if (needsTowerEnergy) return true;
+
+    // Market and inter-room transfers need energy inside the Terminal.
+    return !!(room.terminal && room.storage && room.storage.store[RESOURCE_ENERGY] > 10000 &&
+        room.terminal.store[RESOURCE_ENERGY] < 10000 &&
+        room.terminal.store.getFreeCapacity(RESOURCE_ENERGY) > 0);
 }

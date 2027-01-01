@@ -9,6 +9,7 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Ranked expansion candidates with explicit exclusion reasons and a first-spawn pioneer mission.
 - Manual and bounded automatic lab/factory jobs with Chemist logistics.
 - Observer scouting feeds the same room inventory; all idle Spawns share a per-room energy budget; optional Nuker loading is supported.
+- Terminal energy reserve and opt-in Power Spawn processing are implemented.
 
 ## Validation still open
 
@@ -16,6 +17,7 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Check candidate ranking after a scout scan and after the next 1000-tick refresh; verify that unsafe and stale rooms are excluded.
 - Observe a new claim through first-spawn completion before describing expansion as fully autonomous.
 - Confirm Observer next-tick vision, RCL 7/8 Spawn usage, and Nuker loading only when deliberately enabled.
+- Confirm Terminal energy replenishment and actual transfers, then deliberately enable a Power Spawn and record a complete processing cycle.
 - Compare CPU, spawn utilization and energy balance before and after the change. Use game logs or the UI, not code inspection alone.
 
 ## Next engineering decisions

@@ -42,6 +42,8 @@ Die Creep-Anforderungen werden von den `RoomManager`-Instanzen als priorisierte 
 
 Der globale Spawner behandelt alle Einträge in `Game.spawns` gleich. Mehrere Spawns desselben Raums teilen ein pro Tick geführtes Energiebudget. `RoomManager` kann bei größeren Defiziten mehrere Anforderungen derselben Rolle einstellen. Der Nuker ist eine opt-in Lageraufgabe des Chemists; es gibt keine automatische Zielwahl und keinen automatischen Abschuss.
 
+`utils.market` führt Terminal-Transfers und Marktgeschäfte aus. Der lokale Hauler versorgt das Terminal aus Storage, sobald ein ausreichender Energiepuffer besteht. Ein Power Spawn nutzt denselben Chemist für Power und Energie; `structure.powerSpawn` verarbeitet Power ausschließlich nach `room.memory.processPower = true` und oberhalb der lokalen Energiereserve.
+
 ## Logging and Learning Loop
 
 - **Heartbeat Logs:** Liefern alle 20 Ticks einen Zustands-Snapshot der gesamten Kolonie.

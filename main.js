@@ -10,6 +10,7 @@ const linkLogic = require('structure.link');
 const labLogic = require('structure.lab');
 const factoryLogic = require('structure.factory');
 const observerLogic = require('structure.observer');
+const powerSpawnLogic = require('structure.powerSpawn');
 const planner = require('utils.planner');
 const inventory = require('utils.inventory');
 const market = require('utils.market');
@@ -119,6 +120,7 @@ global.infrastructureStatus = function(roomName) {
         const sites = room.find(FIND_CONSTRUCTION_SITES);
         const spawns = room.find(FIND_MY_SPAWNS);
         const nuker = structures.find(s => s.structureType === STRUCTURE_NUKER);
+        const powerSpawn = structures.find(s => s.structureType === STRUCTURE_POWER_SPAWN);
         return {
             room: room.name, rcl: room.controller.level,
             spawns: spawns.map(s => ({ name: s.name, busy: !!s.spawning })),
@@ -126,6 +128,11 @@ global.infrastructureStatus = function(roomName) {
             spawnSites: sites.filter(s => s.structureType === STRUCTURE_SPAWN).length,
             labs: structures.filter(s => s.structureType === STRUCTURE_LAB).length,
             factory: structures.some(s => s.structureType === STRUCTURE_FACTORY),
+            terminal: room.terminal ? { energy: room.terminal.store[RESOURCE_ENERGY] || 0,
+                cooldown: room.terminal.cooldown } : null,
+            powerSpawn: powerSpawn ? { energy: powerSpawn.store[RESOURCE_ENERGY] || 0,
+                power: powerSpawn.store[RESOURCE_POWER] || 0,
+                processing: room.memory.processPower === true } : null,
             observer: structures.some(s => s.structureType === STRUCTURE_OBSERVER),
             observing: room.memory.observerPending && room.memory.observerPending.room || null,
             nuker: nuker ? { energy: nuker.store[RESOURCE_ENERGY] || 0,
@@ -189,6 +196,10 @@ module.exports.loop = function () {
             const factory = room.find(FIND_MY_STRUCTURES, {filter: {structureType: STRUCTURE_FACTORY}})[0];
             if (factory) {
                 try { factoryLogic.run(factory); } catch (e) { logger.log('Factory Error: ' + e, 'error'); }
+            }
+            const powerSpawn = room.find(FIND_MY_STRUCTURES, {filter: {structureType: STRUCTURE_POWER_SPAWN}})[0];
+            if (powerSpawn) {
+                try { powerSpawnLogic.run(powerSpawn); } catch (e) { logger.log('Power Spawn Error: ' + e, 'error'); }
             }
         }
     });

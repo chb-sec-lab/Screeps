@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T00:48:42Z`
+- Context: Follow-up audit of Terminal and other high-RCL structures after the Observer/Nuker review.
+- Observation: Terminal transfers and market deals existed, but local Haulers had no Terminal energy refill path. The Power Spawn was planned for construction but had no supply or runtime processing path. Link receivers were sorted across groups by free capacity, overriding the documented Controller priority. Tower, Extractor, Lab, Factory, Observer and Nuker paths exist with their documented conditions.
+- Impact: Terminal transactions could stall despite energy in Storage; a built Power Spawn stayed idle.
+- Action: Added a Terminal energy reserve after Spawn/Tower priority, opt-in Chemist delivery of Power and energy, opt-in Power Spawn processing, status fields for both structures and Controller-first Link routing.
+- Evidence: Local syntax and mock checks cover Terminal delivery thresholds, Power Spawn flag/stock gates and tagged Chemist delivery. Live market transactions, Power production and all other structure operations remain unverified in-game.
+
 - Date-Time (UTC): `2027-01-01T00:42:53Z`
 - Context: Review of Nuker, Factory, Labs, Observer and additional Spawns.
 - Observation: Labs and Factory had conditional production logic; Observer and Nuker were only construction targets. The global spawner did not reserve shared room energy for multiple spawn intents, and per-role deficits generated only one local request per tick.

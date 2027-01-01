@@ -23,10 +23,10 @@ module.exports = {
         });
 
         // 2. Empfänger definieren: Controller-Links haben oberste Priorität, Core-Links fangen den Rest auf
-        let receivers = [...controllerLinks, ...coreLinks];
-
-        // Empfänger nach freiem Platz sortieren (der leerste Link steht ganz oben)
-        receivers.sort((a, b) => b.store.getFreeCapacity(RESOURCE_ENERGY) - a.store.getFreeCapacity(RESOURCE_ENERGY));
+        // Controller-Links zuerst, innerhalb jeder Gruppe nach freiem Platz.
+        const byFreeSpace = (a, b) => b.store.getFreeCapacity(RESOURCE_ENERGY) -
+            a.store.getFreeCapacity(RESOURCE_ENERGY);
+        const receivers = [...controllerLinks.sort(byFreeSpace), ...coreLinks.sort(byFreeSpace)];
 
         // 3. Source Links entleeren
         sourceLinks.forEach(sender => {

@@ -159,14 +159,40 @@ function getNukerSupply(room) {
     return null;
 }
 
+function getPowerSpawnSupply(room) {
+    if (room.memory.processPower !== true) return null;
+    const powerSpawn = room.find(FIND_MY_STRUCTURES, {
+        filter: s => s.structureType === STRUCTURE_POWER_SPAWN
+    })[0];
+    if (!powerSpawn) return null;
+    const powerAvailable = (powerSpawn.store[RESOURCE_POWER] || 0) +
+        stock(room, RESOURCE_POWER) + inTransit(room, RESOURCE_POWER);
+    if (powerAvailable <= 0) return null;
+    const energyAvailable = stock(room, RESOURCE_ENERGY) + inTransit(room, RESOURCE_ENERGY) > 50000;
+    if (powerSpawn.store[RESOURCE_ENERGY] < 1000 && energyAvailable &&
+        powerSpawn.store.getFreeCapacity(RESOURCE_ENERGY) > 0) {
+        return { powerSpawn, resource: RESOURCE_ENERGY };
+    }
+    if (powerSpawn.store.getFreeCapacity(RESOURCE_POWER) > 0 &&
+        stock(room, RESOURCE_POWER) + inTransit(room, RESOURCE_POWER) > 0) {
+        return { powerSpawn, resource: RESOURCE_POWER };
+    }
+    if (powerSpawn.store.getFreeCapacity(RESOURCE_ENERGY) > 0 && energyAvailable) {
+        return { powerSpawn, resource: RESOURCE_ENERGY };
+    }
+    return null;
+}
+
 function hasWork(room) {
     if (!room.storage && !room.terminal) return false;
     const layout = getLabLayout(room);
     const factory = room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_FACTORY })[0];
-    if (getReaction(room, layout) || getFactoryJob(room, factory) || getNukerSupply(room)) return true;
+    if (getReaction(room, layout) || getFactoryJob(room, factory) || getNukerSupply(room) ||
+        getPowerSpawnSupply(room)) return true;
     if (layout && [layout.first, layout.second, ...layout.outputs].some(l =>
         Object.keys(l.store).some(r => r !== RESOURCE_ENERGY && l.store[r] > 0))) return true;
     return !!(factory && Object.keys(factory.store).some(r => r !== RESOURCE_ENERGY && factory.store[r] > 0));
 }
 
-module.exports = { stock, getLabLayout, getReaction, getFactoryJob, getNukerSupply, hasWork };
+module.exports = { stock, getLabLayout, getReaction, getFactoryJob, getNukerSupply,
+    getPowerSpawnSupply, hasWork };
