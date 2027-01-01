@@ -27,4 +27,27 @@ function getLocalPlans(room) {
     });
 }
 
-module.exports = { getLocalPlans };
+/** Plan one accessible source container in a cramped, energy-starved colony. */
+function planSourceBuffer(room) {
+    if (!room.controller || !room.controller.my || room.controller.level < 2 ||
+        room.energyAvailable >= room.energyCapacityAvailable * 0.25 ||
+        Object.keys(Game.constructionSites).length >= 80) return false;
+    const anchor = room.storage || room.find(FIND_MY_SPAWNS)[0];
+    if (!anchor) return false;
+    for (const plan of getLocalPlans(room)) {
+        if (plan.buffered || plan.slots > 2) continue;
+        const source = Game.getObjectById(plan.sourceId);
+        if (!source || source.pos.findInRange(FIND_CONSTRUCTION_SITES, 1, {
+            filter: s => s.structureType === STRUCTURE_CONTAINER
+        }).length) continue;
+        const path = room.findPath(anchor.pos, source.pos, {
+            ignoreCreeps: true, range: 1, maxOps: 2000
+        });
+        if (!path.length) continue;
+        const step = path[path.length - 1];
+        if (room.createConstructionSite(step.x, step.y, STRUCTURE_CONTAINER) === OK) return true;
+    }
+    return false;
+}
+
+module.exports = { getLocalPlans, planSourceBuffer };

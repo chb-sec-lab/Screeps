@@ -29,6 +29,15 @@ class Boardroom {
                 }
             }
         }
+        // W8N7 is an explicit current mission even if older Memory predates
+        // its outpost entry. Keep any existing operator quota above the minimum.
+        const w8n7 = roomsConfig.registry && roomsConfig.registry.W8N7;
+        if (w8n7 && w8n7.type === 'REMOTE') {
+            if (!Memory.remoteRooms.W8N7) Memory.remoteRooms.W8N7 = { base: w8n7.base };
+            Memory.remoteRooms.W8N7.base = w8n7.base;
+            Memory.remoteRooms.W8N7.miners = Math.max(1, Memory.remoteRooms.W8N7.miners || 0);
+            Memory.remoteRooms.W8N7.haulers = Math.max(1, Memory.remoteRooms.W8N7.haulers || 0);
+        }
 
         this.activeAlerts = [];
         let globalSpawnQueue = [];
@@ -73,8 +82,8 @@ class Boardroom {
                 // A spawnless colony must have a replacement before the last
                 // builder expires; travel and spawn time can exceed its final TTL.
                 const hasReadyPioneer = pioneers.some(c => c.spawning ||
-                    !c.ticksToLive || c.ticksToLive > (needsSpawn ? 400 : 0));
-                if (!hasReadyPioneer && !queuedPioneer) {
+                    !c.ticksToLive || c.ticksToLive > (needsSpawn ? 300 : 0));
+                if (!hasReadyPioneer && pioneers.length < 2 && !queuedPioneer) {
                     globalSpawnQueue.push({ role: 'pioneer', memory: { targetRoom: targetRoomName, claimMode: 'claim' }, priority: 12 });
                 }
             }
@@ -84,10 +93,15 @@ class Boardroom {
         // Verarbeitet die gesammelten Anfragen und wählt den besten Spawn im ganzen Imperium.
         if (Game.cpu.bucket < 2000) {
             const essential = new Set(['harvester', 'hauler', 'pioneer', 'defender', 'builder']);
+            const priorityOutposts = roomsConfig.LOW_CPU_OUTPOSTS || [];
             globalSpawnQueue = globalSpawnQueue.filter(req => essential.has(req.role) &&
                 (req.role !== 'builder' || Game.rooms[req.memory.workRoom] &&
                     Game.rooms[req.memory.workRoom].controller &&
-                    Game.rooms[req.memory.workRoom].controller.level < 4));
+                    Game.rooms[req.memory.workRoom].controller.level < 4) ||
+                ['claimer', 'remoteMiner', 'remoteHauler'].includes(req.role) &&
+                    priorityOutposts.includes(req.memory.targetRoom) &&
+                    (req.role === 'claimer' || Game.cpu.bucket >= 500) ||
+                req.role === 'scout' && Game.cpu.bucket >= 500);
         }
         this.processGlobalSpawnQueue(globalSpawnQueue);
     }
@@ -125,7 +139,7 @@ class Boardroom {
                 if (!body) continue; // Nicht genug Energie im Raum dieses Spawns
 
                 let distance = Game.map.getRoomLinearDistance(spawn.room.name, targetRoom);
-                if (request.role === 'pioneer') {
+                if (request.role === 'pioneer' || request.role === 'claimer') {
                     const route = Game.map.findRoute(spawn.room.name, targetRoom, {
                         routeCallback(roomName) {
                             if (roomsConfig.BLACKLIST && roomsConfig.BLACKLIST.includes(roomName)) return Infinity;

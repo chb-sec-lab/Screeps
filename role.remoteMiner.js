@@ -21,8 +21,9 @@ module.exports = {
 
         // --- BORDER BOUNCE FIX ---
         if (creep.pos.x === 0 || creep.pos.x === 49 || creep.pos.y === 0 || creep.pos.y === 49) {
-            creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 5 });
-            return;
+            const inside = new RoomPosition(Math.max(2, Math.min(47, creep.pos.x)),
+                Math.max(2, Math.min(47, creep.pos.y)), creep.room.name);
+            if (creep.moveTo(inside, { reusePath: 5, ignoreCreeps: true }) !== ERR_NO_PATH) return;
         }
 
         // --- 2. STATE MACHINE ---
@@ -136,8 +137,9 @@ module.exports = {
                 } else {
                     // No site, create one. Find a valid spot next to the source.
                     const path = creep.room.findPath(creep.pos, source.pos, { ignoreCreeps: true, range: 1 });
-                    if (path.length > 0) {
-                        const pos = path[path.length - 1];
+                    const pos = path.length > 0 ? path[path.length - 1] :
+                        creep.pos.inRangeTo(source, 1) ? creep.pos : null;
+                    if (pos && pos.x > 0 && pos.x < 49 && pos.y > 0 && pos.y < 49) {
                         creep.room.createConstructionSite(pos.x, pos.y, STRUCTURE_CONTAINER);
                     }
                 }

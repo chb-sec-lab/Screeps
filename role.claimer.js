@@ -25,6 +25,10 @@ module.exports = {
 
         // Travel to target room
         if (creep.room.name !== targetRoom) {
+            if (survival.isRoomDangerous(targetRoom)) {
+                creep.say('Wait:Target');
+                return;
+            }
             creep.moveTo(new RoomPosition(25, 25, targetRoom), { visualizePathStyle: { stroke: '#ffffff' }, reusePath: 50 });
             creep.say('Move:' + targetRoom);
             return;

@@ -20,8 +20,9 @@ module.exports = {
 
         // --- BORDER BOUNCE FIX ---
         if (creep.pos.x === 0 || creep.pos.x === 49 || creep.pos.y === 0 || creep.pos.y === 49) {
-            creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 5 });
-            return;
+            const inside = new RoomPosition(Math.max(2, Math.min(47, creep.pos.x)),
+                Math.max(2, Math.min(47, creep.pos.y)), creep.room.name);
+            if (creep.moveTo(inside, { reusePath: 5, ignoreCreeps: true }) !== ERR_NO_PATH) return;
         }
 
         // --- State Machine ---
@@ -38,12 +39,6 @@ module.exports = {
         const targetRoom = creep.memory.targetRoom;
         if (!targetRoom || !homeRoom) {
             creep.say('ERR:CFG');
-            return;
-        }
-
-        // --- BORDER BOUNCE FIX ---
-        if (creep.pos.x === 0 || creep.pos.x === 49 || creep.pos.y === 0 || creep.pos.y === 49) {
-            creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 5 });
             return;
         }
 

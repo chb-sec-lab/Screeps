@@ -75,10 +75,11 @@ module.exports = {
             creep.moveTo(new RoomPosition(25, 25, creep.room.name));
             return;
         }
-        if (Game.cpu.bucket < 2000) return;
+        if (Game.cpu.bucket < 200 && Game.time % 10 !== 0) return;
 
-        // Survey preferred expansion rooms before resuming the frontier walk.
-        const preferred = (rooms.PREFERRED_EXPANSION_ROOMS || []).find(name => {
+        // Survey priority outposts and expansion rooms before resuming the frontier walk.
+        const preferred = [...(rooms.PREFERRED_SCOUT_ROOMS || []),
+            ...(rooms.PREFERRED_EXPANSION_ROOMS || [])].find(name => {
             const data = Memory.inventory && Memory.inventory.rooms && Memory.inventory.rooms[name];
             return (!data || Game.time - data.lastUpdated > 5000) &&
                 !(rooms.BLACKLIST || []).includes(name) &&

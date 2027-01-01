@@ -39,7 +39,7 @@ module.exports = {
         scavenger:   [CARRY, CARRY, CARRY, MOVE, MOVE, MOVE],
         repairer:    [WORK, WORK, CARRY, CARRY, MOVE, MOVE, MOVE],
         defender:    [TOUGH, TOUGH, MOVE, MOVE, MOVE, ATTACK, ATTACK, RANGED_ATTACK],
-        claimer:     [CLAIM, MOVE, MOVE], 
+        claimer:     [CLAIM, CLAIM, MOVE, MOVE], // Builds reservation timer above natural decay
         remoteMiner: [WORK, WORK, CARRY, MOVE, MOVE, MOVE],
         builder:     [WORK, WORK, WORK, CARRY, CARRY, MOVE, MOVE, MOVE],
         upgrader:    [WORK, WORK, WORK, CARRY, CARRY, MOVE, MOVE, MOVE],

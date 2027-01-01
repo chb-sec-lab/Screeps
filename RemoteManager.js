@@ -16,7 +16,15 @@ class RemoteManager {
         territories.forEach(territory => {
             // A former outpost that has become a colony uses its own economy.
             if (Game.rooms[territory] && Game.rooms[territory].controller &&
-                Game.rooms[territory].controller.my) return;
+                Game.rooms[territory].controller.my) {
+                for (const creep of Object.values(Game.creeps)) {
+                    if (creep.memory.targetRoom === territory &&
+                        ['remoteMiner', 'remoteHauler', 'claimer'].includes(creep.memory.role)) {
+                        creep.memory.recycle = true;
+                    }
+                }
+                return;
+            }
             this.manageTerritory(territory, roomManager);
             // Edge-link placement searches a path; it need not run every tick.
             if (Game.cpu.bucket >= 2000 && Game.time % 200 === 0) this.planInfrastructure(territory);
@@ -26,6 +34,14 @@ class RemoteManager {
     manageTerritory(territoryName, roomManager) {
         const config = Memory.remoteRooms[territoryName];
         const inv = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[territoryName] : null;
+        const mySpawn = Object.values(Game.spawns)[0];
+        const myUsername = mySpawn && mySpawn.owner.username;
+        const fresh = inv && Game.time - inv.lastUpdated <= 20000;
+        const safe = fresh && !inv.owner &&
+            (!inv.reservation || inv.reservation === myUsername) &&
+            !inv.hostileCreeps && !inv.hostileTowers && !inv.invaderCores &&
+            (!inv.dangerUntil || inv.dangerUntil <= Game.time);
+        if (!safe || !myUsername) return;
 
         const currentMiners = this.countCreeps('remoteMiner', territoryName, roomManager);
         const currentHaulers = this.countCreeps('remoteHauler', territoryName, roomManager);
@@ -39,15 +55,13 @@ class RemoteManager {
 
         // --- RESERVATION LOGIC ---
         // Ensure remote rooms are reserved to prevent them from being claimed by others.
-        if (inv && Game.rooms[territoryName]) {
-            const mySpawn = Object.values(Game.spawns)[0];
-            if (!mySpawn) return;
-            const myUsername = mySpawn.owner.username;
-            const needsReservation = !inv.reservation || (inv.reservation === myUsername && inv.reservationTicks < 1000);
-            const notOwnedByOther = !inv.owner && (!inv.reservation || inv.reservation === myUsername);
-
-            if (needsReservation && notOwnedByOther) {
-                const claimerCount = this.countCreeps('claimer', territoryName, roomManager);
+        if (inv) {
+            const remaining = Math.max(0, (inv.reservationTicks || 0) -
+                (Game.time - inv.lastUpdated));
+            const needsReservation = !inv.reservation ||
+                (inv.reservation === myUsername && remaining < 1000);
+            if (needsReservation) {
+                const claimerCount = this.countCreeps('claimer', territoryName, roomManager, 150);
                 if (claimerCount < 1) {
                     console.log(`[RemoteManager] Requesting Claimer to reserve ${territoryName}`);
                     roomManager.queueSpawn('claimer', { targetRoom: territoryName, homeRoom: this.officeName, claimMode: 'reserve' }, 35);
@@ -101,12 +115,12 @@ class RemoteManager {
         }
     }
 
-    countCreeps(role, territoryName, roomManager) {
+    countCreeps(role, territoryName, roomManager, minTtl = 0) {
         // Zähle lebende Creeps UND die, die bereits in der Warteschlange sind, um Überproduktion zu vermeiden
         const live = _.filter(Game.creeps, c =>
             c.memory.role === role &&
             c.memory.targetRoom === territoryName &&
-            !c.memory.recycle
+            !c.memory.recycle && (c.spawning || !c.ticksToLive || c.ticksToLive > minTtl)
         ).length;
         const queued = roomManager.spawnQueue.filter(q =>
             q.role === role &&

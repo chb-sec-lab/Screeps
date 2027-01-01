@@ -24,6 +24,8 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Compare `harvestStatus(roomName)` across one- and two-source rooms, verify each miner's assigned source, and measure harvested versus delivered energy before changing source or Hauler quotas further.
 - Compare CPU, spawn utilization and energy balance before and after the change. Use game logs or the UI, not code inspection alone.
 - Verify that newly calculated Scout/Pioneer routes avoid blacklisted and known dangerous rooms; watch construction planning in rooms with border-near anchors.
+- Confirm W8N7 Scout intel, actual Z type, own reservation timer and one-source energy throughput. Verify a source Container is placed, built and filled and that the Hauler delivers energy. Z extraction requires a future owned RCL-6 room with Extractor; do not infer it from a reservation.
+- Confirm that W8N8 receives and completes its new source-adjacent Container site, then compare `harvestStatus('W8N8')` and delivered room energy. If `NoPath!` persists after the buffer is built, inspect the exact Creep and blocked target.
 
 ## Next engineering decisions
 

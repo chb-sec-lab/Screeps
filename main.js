@@ -52,9 +52,10 @@ Creep.prototype.moveTo = function(target, optsOrY, numericOpts) {
         const matrix = customMatrix || costMatrix;
         let blocked = rooms.BLACKLIST && rooms.BLACKLIST.includes(roomName);
 
-        // Scouts and pioneers avoid known hostile rooms while travelling.
+        // Scouts, pioneers and reservers avoid known hostile rooms while travelling.
         if (!blocked && creep.memory &&
-            (creep.memory.role === 'scout' || creep.memory.role === 'pioneer') &&
+            (creep.memory.role === 'scout' || creep.memory.role === 'pioneer' ||
+                creep.memory.role === 'claimer') &&
             roomName !== creep.room.name) {
             blocked = survival.isRoomDangerous(roomName);
         }
@@ -100,6 +101,88 @@ global.expansionCandidates = function(limit = 20) {
 
 global.expansionStatus = function() {
     return JSON.stringify(expander.getStatus());
+};
+
+global.bootstrapStatus = function(roomName) {
+    const room = Game.rooms[roomName];
+    const spawnSites = room ? room.find(FIND_CONSTRUCTION_SITES, {
+        filter: site => site.structureType === STRUCTURE_SPAWN
+    }) : [];
+    return JSON.stringify({ room: roomName, visible: !!room,
+        owned: !!(room && room.controller && room.controller.my),
+        spawns: room ? room.find(FIND_MY_SPAWNS).length : null,
+        spawnSites: spawnSites.map(site => ({ x: site.pos.x, y: site.pos.y,
+            progress: site.progress, total: site.progressTotal })),
+        workers: Object.values(Game.creeps).filter(creep =>
+            (creep.memory.targetRoom === roomName || creep.memory.workRoom === roomName) &&
+            (creep.memory.role === 'pioneer' || creep.memory.role === 'builder'))
+            .map(creep => ({ name: creep.name, role: creep.memory.role,
+                room: creep.room.name, x: creep.pos.x, y: creep.pos.y,
+                state: creep.memory.state || null, ttl: creep.ticksToLive || null,
+                energy: creep.store[RESOURCE_ENERGY] || 0 })) });
+};
+
+global.outpostStatus = function(roomName) {
+    const config = rooms.registry && rooms.registry[roomName];
+    const assignment = Memory.remoteRooms && Memory.remoteRooms[roomName];
+    const intel = Memory.inventory && Memory.inventory.rooms && Memory.inventory.rooms[roomName];
+    const visible = Game.rooms[roomName];
+    const mineral = visible && visible.find(FIND_MINERALS)[0];
+    const actualType = mineral ? mineral.mineralType : intel && intel.mineralType;
+    const controller = visible && visible.controller;
+    const reservation = controller && controller.reservation;
+    const extractor = visible ? visible.find(FIND_STRUCTURES, {
+        filter: s => s.structureType === STRUCTURE_EXTRACTOR
+    }).length > 0 : !!(intel && intel.extractors);
+    const owned = !!(visible && visible.controller && visible.controller.my || intel && intel.my);
+    const rcl = visible && visible.controller ? visible.controller.level : intel && intel.rcl || 0;
+    const mineralReady = owned && rcl >= 6 && !!extractor &&
+        (mineral ? mineral.mineralAmount : intel && intel.mineralAmount) > 0;
+    const workers = Object.values(Game.creeps).filter(c => c.memory.targetRoom === roomName ||
+        c.memory.workRoom === roomName);
+    return JSON.stringify({ room: roomName, base: assignment && assignment.base || config && config.base,
+        rcl, sourceCount: visible ? visible.find(FIND_SOURCES).length :
+            intel && intel.sources || null,
+        energyMiners: assignment && assignment.miners || 0,
+        energyHaulers: assignment && assignment.haulers || 0,
+        owner: controller ? controller.owner && controller.owner.username || null :
+            intel && intel.owner || null,
+        reservation: controller ? reservation && reservation.username || null :
+            intel && intel.reservation || null,
+        reservationRemaining: reservation ? reservation.ticksToEnd :
+            intel && Math.max(0, (intel.reservationTicks || 0) -
+                (Game.time - intel.lastUpdated)) || 0,
+        intelAge: intel ? Game.time - intel.lastUpdated : null,
+        expectedMineral: config && config.expectedMineral || null,
+        actualMineral: actualType || null, mineralAmount: mineral ? mineral.mineralAmount :
+            intel && intel.mineralAmount || 0, extractor, mineralReady,
+        mineralBlocker: !actualType ? 'needsScout' :
+            config && config.expectedMineral && actualType !== config.expectedMineral ? 'wrongMineral' :
+            (!owned || rcl < 6) ? 'requiresOwnedRcl6' : !extractor ? 'noExtractor' :
+            !mineralReady ? 'depleted' : null,
+        sources: visible ? visible.find(FIND_SOURCES).map(source => ({ id: source.id,
+            energy: source.energy, x: source.pos.x, y: source.pos.y })) : null,
+        workers: workers.map(c => ({ name: c.name, role: c.memory.role,
+            room: c.room.name, x: c.pos.x, y: c.pos.y,
+            ttl: c.ticksToLive || null, energy: c.store[RESOURCE_ENERGY] || 0,
+            sourceId: c.memory.sourceId || null })) });
+};
+
+global.workStatus = function(roomName) {
+    const workers = Object.values(Game.creeps).filter(c =>
+        c.memory.workRoom === roomName || c.memory.targetRoom === roomName ||
+        c.room.name === roomName);
+    return JSON.stringify({ room: roomName, bucket: Game.cpu.bucket,
+        cpuLimit: Game.cpu.limit, workers: workers.map(c => ({ name: c.name,
+            role: c.memory.role, currentRoom: c.room.name,
+            assignedRoom: c.memory.workRoom || c.memory.targetRoom || c.memory.homeRoom || null,
+            ttl: c.ticksToLive || null, energy: c.store[RESOURCE_ENERGY] || 0,
+            idleCount: c.memory.idleCount || 0,
+            state: c.memory.state || (c.memory.upgrading ? 'upgrading' :
+                c.memory.working ? 'working' : c.memory.mining ? 'mining' : 'gathering'),
+            lastIdleTick: c.memory.lastIdleTick || null,
+            recycle: !!c.memory.recycle, target: c.memory.unreachableTargetId || null,
+            lastError: c.memory.lastChemistError || null })) });
 };
 
 global.harvestStatus = function(roomName) {
@@ -271,6 +354,23 @@ module.exports.loop = function () {
     }
 
     let recyclingCount = 0;
+    const recoveringCpu = Game.cpu.bucket < 2000;
+    const recoveryGroups = {};
+    if (recoveringCpu) {
+        for (const creep of Object.values(Game.creeps)) {
+            const role = creep.memory.role;
+            const assigned = creep.memory.workRoom || creep.memory.targetRoom || creep.room.name;
+            const room = Game.rooms[assigned];
+            const limited = role === 'repairer' || role === 'chemist' ||
+                role === 'builder' && room && room.controller && room.controller.level >= 4 ||
+                role === 'upgrader' && room && room.controller && room.controller.level === 8;
+            if (!limited || creep.memory.recycle) continue;
+            const key = `${role}:${assigned}`;
+            if (!recoveryGroups[key]) recoveryGroups[key] = [];
+            recoveryGroups[key].push(creep.name);
+        }
+        for (const key in recoveryGroups) recoveryGroups[key].sort();
+    }
     // Creep-Rollen ausführen
     for (const name in Game.creeps) {
         const creep = Game.creeps[name];
@@ -279,14 +379,13 @@ module.exports.loop = function () {
             utils.handleRecycle(creep); // Ruft die globale Recycling-Logik auf
             continue;
         }
-        if (Game.cpu.bucket < 2000 &&
-            (['scout', 'mineralMiner', 'repairer', 'janitor', 'scavenger'].includes(creep.memory.role) ||
-                (creep.memory.role === 'chemist' && Game.time % 5 !== 0) ||
-                (creep.memory.role === 'builder' && Game.rooms[creep.memory.workRoom] &&
-                    Game.rooms[creep.memory.workRoom].controller &&
-                    Game.rooms[creep.memory.workRoom].controller.level >= 4) ||
-                (creep.memory.role === 'upgrader' && creep.room.controller &&
-                    creep.room.controller.my && creep.room.controller.level === 8))) continue;
+        if (recoveringCpu) {
+            const assigned = creep.memory.workRoom || creep.memory.targetRoom || creep.room.name;
+            const group = recoveryGroups[`${creep.memory.role}:${assigned}`];
+            if (['mineralMiner', 'janitor', 'scavenger'].includes(creep.memory.role) ||
+                creep.memory.role === 'scout' && Game.time % 5 !== 0 ||
+                group && group[Game.time % group.length] !== name) continue;
+        }
         if (Game.cpu.bucket >= 2000 && creep.room) creep.room.visual.text(creep.memory.role, creep.pos.x, creep.pos.y + 0.4, { font: 0.3, color: '#a2b9d1', opacity: 0.8 });
         utils.runCreep(creep);
     }
@@ -407,6 +506,10 @@ module.exports.loop = function () {
     if (Game.cpu.bucket >= 2000) market.run();
 
     // --- PASS 8: AUTOMATED BASE PLANNING ---
+    if (Game.cpu.bucket >= 300 && Game.time % 199 === 0) {
+        Object.values(Game.rooms).filter(r => r.controller && r.controller.my)
+            .some(r => harvesting.planSourceBuffer(r));
+    }
     // Alle 1001 Ticks prüfen. Verhindert CPU-Spikes und Kollisionen mit anderen Events.
     if (Game.cpu.bucket >= 2000 && Game.time % 1001 === 0) {
         Object.values(Game.rooms)

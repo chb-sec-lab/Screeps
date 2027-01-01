@@ -27,8 +27,9 @@ module.exports = {
 
         // --- BORDER BOUNCE FIX ---
         if (creep.pos.x === 0 || creep.pos.x === 49 || creep.pos.y === 0 || creep.pos.y === 49) {
-            creep.moveTo(new RoomPosition(25, 25, creep.room.name));
-            return;
+            const inside = new RoomPosition(Math.max(2, Math.min(47, creep.pos.x)),
+                Math.max(2, Math.min(47, creep.pos.y)), creep.room.name);
+            if (creep.moveTo(inside, { ignoreCreeps: true, reusePath: 5 }) !== ERR_NO_PATH) return;
         }
 
         switch (creep.memory.state) {
@@ -45,7 +46,7 @@ module.exports = {
                         }
                         return;
                     }
-                    creep.moveTo(new RoomPosition(25, 25, targetRoom), { visualizePathStyle: { stroke: '#ffff00' }, reusePath: 50 });
+                    creep.moveTo(new RoomPosition(25, 25, targetRoom), { visualizePathStyle: { stroke: '#ffff00' }, reusePath: 50, ignoreCreeps: true });
                     creep.say('Pioneer');
                 }
                 break;
@@ -121,7 +122,7 @@ module.exports = {
                 }
 
                 if (spawnSite && creep.build(spawnSite) === ERR_NOT_IN_RANGE) {
-                    creep.moveTo(spawnSite, { visualizePathStyle: { stroke: '#ffffff' } });
+                    creep.moveTo(spawnSite, { visualizePathStyle: { stroke: '#ffffff' }, ignoreCreeps: true, reusePath: 5 });
                 }
                 break;
 
@@ -133,7 +134,7 @@ module.exports = {
                 }
                 const source = creep.pos.findClosestByRange(FIND_SOURCES_ACTIVE);
                 if (source && creep.harvest(source) === ERR_NOT_IN_RANGE) {
-                    creep.moveTo(source, { visualizePathStyle: { stroke: '#ffaa00' } });
+                    creep.moveTo(source, { visualizePathStyle: { stroke: '#ffaa00' }, ignoreCreeps: true, reusePath: 5 });
                 } else if (!source) {
                     if (creep.store[RESOURCE_ENERGY] > 0) creep.memory.state = 'buildSpawn';
                     else creep.say('No Src');

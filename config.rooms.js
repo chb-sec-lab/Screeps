@@ -21,6 +21,8 @@ module.exports = {
 
     // Scout and rank this room first; normal claim safety and GCL gates still apply.
     PREFERRED_EXPANSION_ROOMS: ['W9N8'],
+    PREFERRED_SCOUT_ROOMS: ['W8N7'],
+    LOW_CPU_OUTPOSTS: ['W8N7'],
 
     // --- THE CONTROL ROOM (Topology Registry) ---
     // Zentrale Architektur für volle Automatisierung.
@@ -34,7 +36,7 @@ module.exports = {
         
         // Outposts / Remote Mines
         'W6N8': { type: 'REMOTE', base: 'W7N8', knownSources: 1 }, 
-        'W8N7': { type: 'REMOTE', base: 'W7N8', knownSources: 1 }, 
+        'W8N7': { type: 'REMOTE', base: 'W7N8', knownSources: 1, expectedMineral: 'Z' },
         'W9N6': { type: 'REMOTE', base: 'W7N8', knownSources: 2 } 
     }
 };

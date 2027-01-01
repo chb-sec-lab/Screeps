@@ -19,6 +19,27 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T02:34:35Z`
+- Context: User sent screenshots of W9N7, W9N6, W9N5, W8N7 and W7N7 after the W8N8 source report.
+- Observation: W9N7 remains owned and Spawnless with several Creeps at its west entrance reporting `NoPath!` or `Idle:NoNrg`. W8N7 visibly contains Z, a Remote Miner near it, a Reserver at the east side and a Remote Hauler reporting `Wait:Nrg`; the image does not show the current reservation timer, source energy or a filled source Container. W9N6 and W7N7 images show functioning Spawns and workers; W9N5 is not owned and shows foreign structures. Code review found that a full Remote Miner standing adjacent to its source generated an empty path and therefore never placed a Container site.
+- Impact: W8N7 energy cannot flow to its Hauler until a source Container exists and fills. W9N7 may lose Pioneers before its first Spawn completes; the precise cause of its `NoPath!` requires Creep positions and states.
+- Action: Allow the Remote Miner to plan a Container under itself when already beside the source; move border Creeps two tiles inward and let them continue their job if that movement has no path. Limit W9N7 Pioneer replacement to fewer than two living Pioneers and expose `bootstrapStatus('W9N7')`; extend `outpostStatus('W8N7')` with source and worker positions and current visible reservation.
+- Evidence: The screenshots identify the displayed roles and bubbles; a local mock reproduces the empty-path Container case and verifies placement. Container construction, W8N7 energy transport and W9N7 Spawn completion remain unverified in-game.
+
+- Date-Time (UTC): `2027-01-01T02:30:39Z`
+- Context: User sent `harvestStatus('W8N8')` after showing `NoPath!` and `Idle:Empty` in the narrow room.
+- Observation: The one source retained 1638/3000 energy, had two walkable adjacent slots, no Link/Container buffer and two assigned Harvesters; room energy was only 63/5600. The screenshot alone did not identify the exact Creep reporting `NoPath!`.
+- Impact: A crowded, unbuffered source can leave energy at the source while the room and Haulers starve. A direct quota cut before adding a buffer could also reduce throughput.
+- Action: Added a low-frequency, low-bucket-capable source-Container planner using a path from the Spawn or Storage and prioritised that site for Builders. Once built, existing source-aware quotas request one buffered Harvester. Kept the exact `NoPath!` cause open for live verification.
+- Evidence: Local mock covers accessible site placement and the planned two-to-one Harvester transition after construction. The site, construction completion and actual delivered energy need live confirmation.
+
+- Date-Time (UTC): `2027-01-01T02:26:20Z`
+- Context: User requested W8N7 reservation, one energy source miner and Z extraction; later reported idle Remote Miners, Repairers and other workers and showed a narrow W8N8 base with `NoPath!` and `Idle:Empty` bubbles.
+- Observation: W8N7 was already registered as a remote outpost, but `Memory.remoteRooms` was only seeded once, reservation requests required current vision, and low-bucket filtering removed all Reservers and Remote Miners. The low-bucket loop also parked all Repairers and established Builders and RCL-8 Upgraders. Owned former outposts still retained legacy Remote Miners and Haulers. The screenshot does not establish W8N7's mineral type or W8N8 source buffer; the user reported that the Chemist was working again, so the proposed lab-layout rerouting was withdrawn.
+- Impact: Reservation and energy mining in W8N7 could fail to start or lapse; too many assigned workers appeared motionless during recovery, while obsolete remote roles used CPU. An additional W8N8 path or energy bottleneck needs room-specific evidence. Z cannot be mined in a merely reserved room without an owned RCL-6 Extractor.
+- Action: Persist the explicit W8N7 outpost assignment, prioritize its Scout refresh, request safe reservation and one energy miner with haulers from recent intel, replace low-TTL Reservers, and retain its essential spawn requests during CPU recovery. Rotate one Builder, Repairer, RCL-8 Upgrader and Chemist per room each tick; retire obsolete remote roles after their target becomes owned. Add `outpostStatus()` and `workStatus()` for short console checks.
+- Evidence: Local mocks cover safe/foreign/stale outpost intel, reservation renewal, low-bucket spawn requests, Scout target choice, rotated workers and blocked Z extraction status. Live W8N7 intel, actual reservation and W8N8 harvesting/path evidence remain to be collected.
+
 - Date-Time (UTC): `2027-01-01T02:12:05Z`
 - Context: User supplied shard1 ticks `75899180`–`75899200` and a screenshot of `W7N8` showing `chemist_6293` near the lab area.
 - Observation: `W9N7` still had one Spawn site, no Spawn, and one Pioneer whose remaining life fell from 54 to 34 ticks. A Defender was spawned after an alert; CPU Bucket moved from 800 to 766 over 20 ticks. Source review found that the Boardroom waited for the Pioneer to disappear before requesting a replacement, and its route rejected an owned target while a historical `dangerUntil` was active. The survival threat cache compared a top-level tick that was never set, rescanning rooms for every Creep. The screenshot does not reveal the Chemist's carried resource or which nearby labs are built rather than construction sites.

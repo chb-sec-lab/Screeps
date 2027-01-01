@@ -83,8 +83,9 @@ module.exports = {
 
         // --- BORDER BOUNCE FIX ---
         if (creep.pos.x === 0 || creep.pos.x === 49 || creep.pos.y === 0 || creep.pos.y === 49) {
-            creep.moveTo(new RoomPosition(25, 25, creep.room.name));
-            return;
+            const inside = new RoomPosition(Math.max(2, Math.min(47, creep.pos.x)),
+                Math.max(2, Math.min(47, creep.pos.y)), creep.room.name);
+            if (creep.moveTo(inside, { ignoreCreeps: true, reusePath: 5 }) !== ERR_NO_PATH) return;
         }
 
         // -------------------------
@@ -131,6 +132,20 @@ module.exports = {
                     if (creep.build(firstTower) === ERR_NOT_IN_RANGE) creep.moveTo(firstTower, { reusePath: 5 });
                     return;
                 }
+            }
+
+            // A cramped source without a buffer blocks the room economy.
+            const localSources = creep.room.find(FIND_SOURCES);
+            const sourceBufferSite = creep.pos.findClosestByRange(FIND_CONSTRUCTION_SITES, {
+                filter: s => s.structureType === STRUCTURE_CONTAINER &&
+                    localSources.some(source => s.pos.inRangeTo(source, 1)) &&
+                    s.id !== creep.memory.unreachableTargetId
+            });
+            if (sourceBufferSite) {
+                if (creep.build(sourceBufferSite) === ERR_NOT_IN_RANGE) {
+                    creep.moveTo(sourceBufferSite, { reusePath: 5 });
+                }
+                return;
             }
 
             // 2) VITAL INFRASTRUCTURE: Extensions (Needed to spawn defenders/bigger creeps)
