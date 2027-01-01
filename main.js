@@ -135,11 +135,32 @@ global.industryStatus = function(roomName) {
     const job = production.getFactoryJob(room, factory);
     const chemists = Object.values(Game.creeps).filter(c => c.memory.role === 'chemist' && c.memory.workRoom === roomName);
     const reagents = reaction ? reaction.map(r => `${r}:${production.stock(room, r)}`) : [];
+    const allLabs = room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_LAB });
+    const labState = allLabs.map(lab => ({
+        id: lab.id, role: layout && lab.id === layout.first.id ? 'input1' :
+            layout && lab.id === layout.second.id ? 'input2' :
+            layout && layout.outputs.some(output => output.id === lab.id) ? 'output' : 'unused',
+        energy: lab.store[RESOURCE_ENERGY] || 0,
+        mineral: lab.mineralType || null,
+        amount: lab.mineralType ? lab.store[lab.mineralType] || 0 : 0
+    }));
+    const waits = [];
+    if (Game.cpu.bucket < 2000) waits.push('cpuRecovery');
+    if (reaction && layout) {
+        for (let i = 0; i < 2; i++) {
+            if (production.stock(room, reaction[i]) +
+                (i === 0 ? layout.first : layout.second).store.getUsedCapacity(reaction[i]) < 5) {
+                waits.push(`missing:${reaction[i]}`);
+            }
+        }
+        if (labState.some(l => l.role !== 'unused' && l.energy === 0)) waits.push('emptyLabEnergy');
+        if (production.stock(room, RESOURCE_ENERGY) <= 10000) waits.push('lowEnergyStock');
+    }
     const components = job ? Object.keys(job.components).map(r =>
         `${r}:${factory.store[r] || 0}/${job.components[r]} (reserve ${production.stock(room, r)})`) : [];
     return JSON.stringify({ room: roomName, autoIndustry: room.memory.autoIndustry !== false,
         chemists: chemists.length, labsReady: !!layout, reaction, reagents,
-        factory: !!factory, factoryJob: job && job.produce, components });
+        labState, waits, factory: !!factory, factoryJob: job && job.produce, components });
 };
 
 global.infrastructureStatus = function(roomName) {
@@ -252,7 +273,8 @@ module.exports.loop = function () {
             continue;
         }
         if (Game.cpu.bucket < 2000 &&
-            (['scout', 'mineralMiner', 'chemist', 'repairer', 'janitor', 'scavenger'].includes(creep.memory.role) ||
+            (['scout', 'mineralMiner', 'repairer', 'janitor', 'scavenger'].includes(creep.memory.role) ||
+                (creep.memory.role === 'chemist' && Game.time % 5 !== 0) ||
                 (creep.memory.role === 'builder' && Game.rooms[creep.memory.workRoom] &&
                     Game.rooms[creep.memory.workRoom].controller &&
                     Game.rooms[creep.memory.workRoom].controller.level >= 4) ||

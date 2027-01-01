@@ -12,6 +12,13 @@ function sinkFor(room, resource) {
     return [room.terminal, room.storage].find(s => s && s.store.getFreeCapacity(resource) > 0);
 }
 
+function labNeedingEnergy(layout) {
+    if (!layout) return null;
+    return [layout.first, layout.second, ...layout.outputs].find(lab =>
+        (lab.store[RESOURCE_ENERGY] || 0) < 200 &&
+        lab.store.getFreeCapacity(RESOURCE_ENERGY) > 0);
+}
+
 function act(creep, action, target, resource) {
     const result = creep[action](target, resource);
     if (result === ERR_NOT_IN_RANGE) creep.moveTo(target);
@@ -61,6 +68,13 @@ module.exports = {
                 }
             }
             if (reaction && layout) {
+                if (carried === RESOURCE_ENERGY) {
+                    const lab = labNeedingEnergy(layout);
+                    if (lab) {
+                        act(creep, 'transfer', lab, RESOURCE_ENERGY);
+                        return;
+                    }
+                }
                 const input = carried === reaction[0] ? layout.first :
                     carried === reaction[1] ? layout.second : null;
                 if (input && input.store.getUsedCapacity(carried) < 2000 &&
@@ -125,6 +139,19 @@ module.exports = {
         }
 
         if (reaction && layout) {
+            // Each active lab needs energy before a reaction can run. Keep a small
+            // reserve so input minerals and other jobs still receive service.
+            if (production.stock(room, RESOURCE_ENERGY) > 10000 && labNeedingEnergy(layout)) {
+                const source = sourceFor(room, RESOURCE_ENERGY);
+                if (source) {
+                    const amount = Math.min(source.store[RESOURCE_ENERGY],
+                        production.stock(room, RESOURCE_ENERGY) - 10000,
+                        creep.store.getFreeCapacity(RESOURCE_ENERGY));
+                    const result = creep.withdraw(source, RESOURCE_ENERGY, amount);
+                    if (result === ERR_NOT_IN_RANGE) creep.moveTo(source);
+                    return;
+                }
+            }
             const inputs = [[layout.first, reaction[0]], [layout.second, reaction[1]]];
             for (const [lab, resource] of inputs) {
                 const source = sourceFor(room, resource);

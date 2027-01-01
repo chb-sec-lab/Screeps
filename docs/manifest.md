@@ -62,6 +62,7 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 ## Industriepolitik
 
 - Ein `chemist` wird nur bei einem gültigen Auftrag oder bei aufzuräumenden Lab-/Fabrikbeständen angefordert. Er kann die Fabrik auch bedienen, wenn kein Lab-Anker gespeichert ist.
+- Bei einer aktiven Reaktion füllt der Chemist Eingangs- und Ausgangslabore aus lokalen Energievorräten zunächst bis 200 Energie je Labor, sofern Storage und Terminal zusammen mehr als 10000 Energie haben. Danach lädt er Reagenzien. `industryStatus(roomName)` zeigt für jedes Labor Rolle, Energie und Mineralbestand sowie Wartegründe. Bei weniger als 2000 CPU-Bucket arbeitet ein vorhandener Chemist nur jeden fünften Tick; neue Chemists warten auf die Erholung.
 - Manuelle `room.memory.reaction = ['H', 'O']` und `room.memory.factoryJob = { produce: 'utrium_bar' }` haben Vorrang. Fehlende Fabrikzutaten werden aus `COMMODITIES` ergänzt.
 - Ohne manuellen Auftrag verarbeitet die Automatik nur verfügbare Grundmineral-Paare und einfache Fabrikrezepte bei Energie- und Rohstoffüberschuss. Sie begrenzt den Lagerbestand des Produkts auf 2000 Einheiten. `room.memory.autoIndustry = false` schaltet nur automatische Aufträge ab; manuelle Aufträge und Aufräumen bleiben aktiv.
 
@@ -79,7 +80,7 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 
 - Verteidiger werden bei Bedarf gespawnt, wenn Feinde in `CORE`- oder `REMOTE`-Räumen entdeckt werden.
 - In eigenen Räumen lösen auch unbewaffnete Eindringlinge bei fehlendem oder leerem Tower einen Defender aus. Ein bewaffneter Tower bekämpft alle nicht verbündeten Feinde; gegen überzählige Kampf-, Heil- oder Claim-Einheiten wird ebenfalls ein Defender angefordert. Der erste Tower wird ab RCL 3 vor weiteren Extensions gebaut, nachdem der erste Spawn steht.
-- Bei weniger als 2000 CPU-Bucket werden Scouts, Chemists, Mineral Miner, Repairer, Janitors, Scavengers sowie Builder in etablierten Räumen und Upgrader in RCL-8-Räumen vorübergehend nicht ausgeführt. Neue Spawn-Aufträge beschränken sich dann auf Kernlogistik, Pioniere, Defender und Builder für junge Räume. Markt, Observer, Bauplanung und optionale Link-Planung warten. Das ist eine Notfallregel; tatsächliche CPU-Erholung muss im Spiel geprüft werden.
+- Bei weniger als 2000 CPU-Bucket werden Scouts, Mineral Miner, Repairer, Janitors, Scavengers sowie Builder in etablierten Räumen und Upgrader in RCL-8-Räumen vorübergehend nicht ausgeführt. Ein vorhandener Chemist arbeitet jeden fünften Tick. Neue Spawn-Aufträge beschränken sich dann auf Kernlogistik, Pioniere, Defender und Builder für junge Räume. Markt, Observer, Bauplanung und optionale Link-Planung warten. Das ist eine Notfallregel; tatsächliche CPU-Erholung muss im Spiel geprüft werden.
 - **Diplomatie:** `ALLIES` in `config.rooms.js` filtert bekannte Spieler in den jeweiligen Verteidigungs- und Scout-Regeln. Die Liste steuert keine Rampart-Durchgangsrechte.
 - **Notfall-Wiederherstellung:** Builder priorisieren Baustellen für `STRUCTURE_SPAWN` bedingungslos über alle Reparaturen, um eine Wiederherstellung nach einem Wipe zu garantieren.
 - **Smart-Bunker:** Ramparts werden nur direkt über kritischen Strukturen (Spawns, Towers, Storage, Terminals) gebaut. Türme priorisieren die schwächste Rampe bis zu `50k` Trefferpunkten.

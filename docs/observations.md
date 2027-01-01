@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T02:03:03Z`
+- Context: User observed a Chemist standing beside an empty lab after the CPU recovery change.
+- Observation: Code inspection found no lab energy delivery in `role.chemist`; Haulers also do not target labs. The CPU recovery branch skipped all Chemist execution while the previously supplied bucket log remained far below 2000. No fresh room-specific `industryStatus()` output was available, so reagent stock and lab layout are unknown.
+- Impact: A valid reaction can stall with empty labs even when the needed minerals are present. A living Chemist also appears completely inactive during prolonged CPU recovery.
+- Action: Added energy delivery for both input and output labs before reagent delivery, limited by a 10000-energy Storage/Terminal reserve. Existing Chemists now work every fifth low-bucket tick. Expanded `industryStatus()` with per-lab energy/mineral state and explicit wait signals.
+- Evidence: Local mocks verify energy delivery to three labs before reagent transport, preservation of the 10000-energy reserve, and actionable `industryStatus()` output; syntax and documentation checks passed. Actual lab reaction, recovery speed and the observed Chemist's specific cause still need live room diagnostics.
+
 - Date-Time (UTC): `2027-01-01T01:46:59Z`
 - Context: User requested `W9N8` as the next defended colony and supplied shard1 logs through tick `75898840`.
 - Observation: The logs show `W9N7` owned at RCL 2 with one Spawn site and one Pioneer, GCL 5/6, CPU 21.8–35.3 against a limit of 20, and a bucket as low as 7 with skipped ticks. `Memory.inventory.rooms['W9N8']` was printed as `[object Object]`, so its owner, sources, threats and route are unknown. Code review found per-tick remote Edge-Link path planning and continued remote staffing of a now-owned former outpost (`W9N6`). Local Defender requests ignored unarmed intruders, claimers and empty Towers.
