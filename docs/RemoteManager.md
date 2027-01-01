@@ -1,17 +1,18 @@
 # Modul: RemoteManager
 
-Der **RemoteManager** ist der Schlüssel zu einem hochskalierenden Wirtschafts-Netzwerk. Er erweitert den Einfluss eines `Office` auf unbeanspruchte Nachbarräume ("Territories").
+Der **RemoteManager** verwaltet die in `Memory.remoteRooms` eingetragenen Außenposten eines `Office`.
 
 ## Funktionsübersicht
 
 1. **Zuweisung:** Liest `Memory.remoteRooms` und filtert alle Räume heraus, die dem übergeordneten `Office` zugeteilt sind.
-2. **Personal-Pool:** Hält den Pool an `remoteMiners` und `remoteHaulers` konstant. Sterben Creeps, stellt er sofort eine Anfrage an den `RoomManager`.
+2. **Personal-Pool:** Vergleicht lebende und bereits angeforderte `remoteMiner`/`remoteHauler` mit den eingestellten Quoten. Er fordert bei Bedarf Ersatz an.
 3. **Infrastruktur-Planung:**
-   - **Miner-Plattformen:** Miner werden so programmiert, dass sie direkt auf Containern stehen (Stationary Mining). Sie müssen sich nie bewegen.
-   - **Edge-Links:** Sobald das `Office` RCL 5 erreicht, berechnet der RemoteManager die kürzeste Distanz zum Raumaustritt (Exit) in Richtung des Territories und setzt einen Link 2 Felder davon entfernt.
+   - **Container:** `role.remoteMiner` baut oder repariert bei Bedarf einen Container nahe seiner Quelle; der Miner bewegt sich zwischen Quelle und Container.
+   - **Edge-Links:** Ab RCL 5 versucht der Manager, im Basisraum einen Link nahe dem Ausgang zum Außenposten zu platzieren. Die Platzierung kann an Gelände, Bauplatzgrenzen oder RCL-Limits scheitern.
+4. **Reservierung:** Bei Sicht in den Außenposten wird ein `claimer` für die eigene Reservierung angefordert, wenn sie fehlt oder unter 1000 Restticks fällt. Fremde Besitzer und Reservierungen werden nicht überschrieben.
 
 ## Effizienz-Vorteil: Edge-Links
-Normalerweise bricht die Effizienz von Remote-Mining ab 2 Räumen Distanz zusammen, weil Hauler zu lange unterwegs sind. Durch Edge-Links (Rand-Links) wird der Transport im Basisraum eliminiert. Der Hauler betritt den Basisraum, gibt an der Grenze ab und kehrt um. Ein Core-Link entlädt die Energie direkt ins Storage.
+Ein freier Edge-Link verkürzt den Lieferweg im Basisraum. `role.remoteHauler` bevorzugt ihn; wenn er fehlt oder voll ist, liefert der Hauler an andere freie Energieziele. Ob ein Link-Netzwerk die Energie tatsächlich weiterleitet, wird in `structure.link.js` entschieden und muss im Spiel geprüft werden.
 
 ## Code Integration
 Der RemoteManager wird exklusiv vom `Office` aufgerufen und erfordert keine manuelle Initialisierung im `main.js`.

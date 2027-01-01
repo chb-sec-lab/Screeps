@@ -6,6 +6,8 @@
 
 Capture non-urgent observations that improve system design, role policy, and operations quality.
 
+This log includes historical colonies, older code versions and operator reports. Entries describe the evidence available at their own timestamp; they are not a current runtime status report. New entries must distinguish code review, local mocks and observed game behavior.
+
 ## Entry Template
 
 - Date-Time (UTC): `YYYY-MM-DDTHH:MM:SSZ`
@@ -16,6 +18,13 @@ Capture non-urgent observations that improve system design, role policy, and ope
 - Evidence: log line, metric, or replay note
 
 ## Entries
+
+- Date-Time (UTC): `2027-01-01T00:35:59Z`
+- Context: Documentation quality review before committing the 9.5.3 documentation revision.
+- Observation: The overview treated configured rooms and an old GCL as live status; the runbook described role counts as quotas; RemoteManager notes named a nonexistent defender role and claimed stationary mining. The generated site also flattened nested historical lists.
+- Impact: A future maintainer could mistake configuration for live evidence or follow an incorrect operational explanation.
+- Action: Corrected the current architecture and runbook, labeled historical logs, clarified remaining live validation in the roadmap, and added a read-only docs consistency gate.
+- Evidence: Source review against the current JavaScript modules; documentation build and local-link check. No new game telemetry was collected.
 
 - Date-Time (UTC): `2027-01-01T00:26:26Z`
 - Context: Review of idle Chemists, threat retention and expansion scouting.
@@ -50,9 +59,9 @@ Capture non-urgent observations that improve system design, role policy, and ope
 - Observation: Der `scout` war eine rein passive Aufklärungseinheit. Er konnte feindliche Operationen (wie das Claimen eines Raumes) beobachten, aber nicht darauf reagieren.
 - Impact: Die Kolonie hatte keine Möglichkeit, schwache, nicht-kämpfende Feinde wie `claimer` oder `builder` in neutralen Räumen zu stören, was dem Gegner erlaubte, ungestört zu expandieren.
 - Action: Der `scout` wurde zu einem "Harasser Scout" aufgerüstet.
-    1.  Sein Körper wurde von `[MOVE]` auf `[RANGED_ATTACK, RANGED_ATTACK, MOVE, MOVE, MOVE, MOVE]` geändert, was ihm Geschwindigkeit und Fernkampffähigkeit verleiht.
-    2.  Seine Logik in `role.scout.js` wurde erweitert: Er sucht nun aktiv nach unbewaffneten Feinden (mit `CLAIM`- oder `WORK`-Teilen) und greift diese an.
-    3.  Die universelle Überlebenslogik (`fleeFromHostiles`) bleibt aktiv, sodass er weiterhin vor echten Kampf-Creeps flieht und seine primäre Aufklärungsmission fortsetzt, wenn keine schwachen Ziele vorhanden sind.
+- Scout-Körper: `[RANGED_ATTACK, RANGED_ATTACK, MOVE, MOVE, MOVE, MOVE]` statt `[MOVE]`.
+- `role.scout.js` sucht unbewaffnete feindliche Creeps mit `CLAIM`- oder `WORK`-Teilen.
+- Überlebenslogik bleibt für gefährliche Gegner zuständig.
 - Evidence: Der Scout greift nun feindliche Claimer an, anstatt sie nur zu beobachten, und verlangsamt so aktiv die Expansion des Gegners in umkämpften Gebieten.
 
 - Date-Time (UTC): `2026-02-19T21:00:00Z`
@@ -60,15 +69,10 @@ Capture non-urgent observations that improve system design, role policy, and ope
 - Observation: Die Ursachen waren eine Kombination aus unvollständiger Creep-Logik (fehlende Edge-Cases), ineffizienter Zielauswahl (z.B. Hauler, die den vollsten statt den nächsten Container wählten) und architektonischen Engpässen im Spawning-System.
 - Impact: Reduzierte Effizienz der Kolonie, blockiertes Wachstum, Creep-Verluste und verschwendete CPU.
 - Action: Ein großes Stabilisierungs- und Optimierungs-Patch (SCOS v9.5) wurde implementiert:
-    1.  **Globale Spawner-Architektur:** Der `Boardroom` verwaltet nun eine einzige, globale Spawn-Warteschlange. Er wählt intelligent den besten Spawn im gesamten Imperium (nächstgelegen, untätig, ausreichend Energie) für jede Anfrage aus. Dies ersetzt die alte, raumgebundene Logik und das fehleranfällige "Mutual Aid"-Protokoll und löst Expansions-Deadlocks vollständig auf, bei denen schwache Basen teure Einheiten wie Pioniere nicht bauen konnten.
-    2.  **Autonome `pioneer`-Rolle:** Eine neue, vielseitige `pioneer`-Rolle wurde geschaffen, die den gesamten Bootstrapping-Prozess für neue Räume übernimmt (Reisen, Claimen, ersten Spawn bauen, ernten). Dies macht die Expansion wirklich autonom und robust.
-    3.  **Härtung der Creep-Logik:**
-        -   `remoteMiner` & `remoteHauler`: Nutzen jetzt eine zentrale `isRoomDangerous`-Prüfung, *bevor* sie einen Raum betreten, um nicht in bekannte Fallen zu laufen.
-        -   `harvester`: Der "Unreachable Target Deadlock" wurde durch temporäres Blacklisting von Zielen behoben.
-        -   `hauler`: Die Logik wurde geändert, um die *nächstgelegene* verfügbare Energiequelle zu priorisieren, nicht die vollste, was die lokale Logistikgeschwindigkeit drastisch verbessert.
-        -   `mineralMiner`: Ein kritischer Tippfehler (`mineral.amount` -> `mineral.mineralAmount`), der den gesamten Mineralienabbau verhinderte, wurde korrigiert.
-        -   `chemist`: Ein Auto-Recycle-Timer wurde hinzugefügt, um zu verhindern, dass sie bei fehlenden Labor-/Fabrikaufträgen unbegrenzt untätig bleiben.
-    4.  **Code-Refactoring & Optimierung:** Die `isRoomDangerous`-Funktion wurde in `utils.survival.js` zentralisiert (DRY-Prinzip). Das "Evolution Protocol" für Creep-Quoten im `RoomManager` wurde für eine höhere Effizienz über alle RCLs hinweg weiter optimiert.
+- **Globale Spawner-Architektur:** Der `Boardroom` verwaltet eine globale Spawn-Warteschlange und sucht einen freien Spawn mit ausreichender Energie. Lokale Engpässe können dadurch gemildert werden.
+- **Autonome `pioneer`-Rolle:** Ein Pionier reist zum Ziel, claimt den Controller und versucht den ersten Spawn zu bauen.
+- **Creep-Logik:** `remoteMiner` und `remoteHauler` prüfen bekannte Gefahren vor dem Betreten; `harvester` behandelt unerreichbare Ziele; `hauler` priorisiert nahe Energie; `mineralMiner` nutzt `mineralAmount`.
+- **Refactoring:** `isRoomDangerous` wurde in `utils.survival.js` zentralisiert und die RCL-Quoten im `RoomManager` angepasst.
 - Evidence: Die Kolonie zeigt nun eine deutlich verbesserte Widerstandsfähigkeit, Effizienz und Autonomie. Die Expansion verläuft ohne Deadlocks, Remote-Operationen sind sicherer, und alle Wirtschaftsrollen funktionieren wie vorgesehen. Der Code ist sauberer und wartbarer.
 
 - Date-Time (UTC): `2026-02-14T10:20:00Z`

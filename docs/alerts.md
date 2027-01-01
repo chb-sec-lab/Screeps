@@ -6,6 +6,8 @@ Hub | Overview | Manifest | Principles | Architecture | Runbook | Observations |
 
 Track urgent production incidents and response quality. Keep entries brief and factual.
 
+Older alerts refer to the code and colony state at their recorded time. They are historical evidence, not a statement that the same issue or fix is active now.
+
 ## Severity Scale
 
 - `SEV-1`: immediate threat to survival (home collapse, spawn deadlock, complete defense failure)

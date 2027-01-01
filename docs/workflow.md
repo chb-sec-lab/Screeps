@@ -29,6 +29,8 @@ Define a predictable development and delivery process for game code, documentati
 - Source of truth: `docs/*.md`
 - Generated site pages: `docs/*.html`
 - Metadata source: `docs/version.json`
+- Build: `python3 scripts/build-docs.py`
+- Read-only consistency and local-link check: `python3 scripts/build-docs.py --check`
 - Metadata requirements:
 - `version` in SemVer format (`major.minor.patch`)
 - `released_at_utc` in ISO 8601 UTC (`YYYY-MM-DDTHH:MM:SSZ`)
@@ -48,6 +50,8 @@ Define a predictable development and delivery process for game code, documentati
 
 - Do not commit broken docs generation.
 - Do not commit invalid timestamp formats.
+- Separate configured behavior, local checks and observed game behavior in current-status claims.
+- Label historical observations by their date; old entries do not prove the current colony state.
 - Keep role policies and quotas aligned between `manifest.md` and runtime behavior.
 - Keep `Memory.audit` retention bounded to avoid memory bloat.
 - Prefer deterministic anti-oscillation guards for logistics roles (scavenger/hauler/remoteMiner).

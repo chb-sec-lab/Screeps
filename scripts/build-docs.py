@@ -55,6 +55,18 @@ PAGES = [
         "title": "Alerts",
         "lead": "Incident-focused records with response and prevention actions.",
     },
+    {
+        "source": "roadmap.md",
+        "output": "roadmap.html",
+        "title": "Roadmap",
+        "lead": "Implemented capabilities, open validation and next decisions.",
+    },
+    {
+        "source": "workflow.md",
+        "output": "workflow.html",
+        "title": "Workflow",
+        "lead": "Delivery steps and documentation quality gates.",
+    },
 ]
 
 NAV = [
@@ -65,6 +77,8 @@ NAV = [
     ("runbook.html", "Runbook"),
     ("observations.html", "Observations"),
     ("alerts.html", "Alerts"),
+    ("roadmap.html", "Roadmap"),
+    ("workflow.html", "Workflow"),
     ("hub.html", "Hub"),
 ]
 
@@ -220,6 +234,15 @@ def validate_iso_timestamps(source: Path, markdown: str) -> None:
         )
 
 
+def validate_local_links(source: Path, content: str, pattern: str) -> None:
+    for href in re.findall(pattern, content):
+        href = html.unescape(href).split("#", 1)[0].strip()
+        if not href or href.startswith(("http://", "https://", "mailto:", "data:")):
+            continue
+        if not (source.parent / href).is_file():
+            raise ValueError(f"Broken local link in {source}: {href}")
+
+
 def render_page(page: dict, markdown: str, metadata: dict[str, str]) -> str:
     sections = parse_markdown(markdown)
     nav_html = "".join(f'<a href="{href}">{label}</a>' for href, label in NAV)
@@ -262,21 +285,36 @@ def render_page(page: dict, markdown: str, metadata: dict[str, str]) -> str:
 """
 
 
-def build_docs() -> None:
+def build_docs(check: bool = False) -> None:
     metadata = load_version_metadata()
     for page in PAGES:
         source = DOCS_DIR / page["source"]
         output = DOCS_DIR / page["output"]
         markdown = source.read_text(encoding="utf-8")
         validate_iso_timestamps(source, markdown)
+        validate_local_links(source, markdown, r"\[[^]]+\]\(([^)]+)\)")
         rendered = render_page(page, markdown, metadata)
-        output.write_text(rendered, encoding="utf-8")
-        print(f"built {output.relative_to(REPO_ROOT)} from {source.relative_to(REPO_ROOT)}")
+        if check:
+            if not output.exists() or output.read_text(encoding="utf-8") != rendered:
+                raise ValueError(f"Stale generated page: {output.relative_to(REPO_ROOT)}")
+            print(f"checked {output.relative_to(REPO_ROOT)}")
+        else:
+            output.write_text(rendered, encoding="utf-8")
+            print(f"built {output.relative_to(REPO_ROOT)} from {source.relative_to(REPO_ROOT)}")
+
+    for source in DOCS_DIR.glob("*.md"):
+        validate_local_links(source, source.read_text(encoding="utf-8"), r"\[[^]]+\]\(([^)]+)\)")
+    readme = REPO_ROOT / "README.md"
+    validate_local_links(readme, readme.read_text(encoding="utf-8"), r"\[[^]]+\]\(([^)]+)\)")
+    for output in DOCS_DIR.glob("*.html"):
+        validate_local_links(output, output.read_text(encoding="utf-8"), r'href="([^"]+)"')
 
 
 def main() -> int:
     try:
-        build_docs()
+        if len(sys.argv) > 2 or len(sys.argv) == 2 and sys.argv[1] != "--check":
+            raise ValueError("Usage: python3 scripts/build-docs.py [--check]")
+        build_docs(check="--check" in sys.argv[1:])
     except ValueError as exc:
         print(f"build-docs error: {exc}", file=sys.stderr)
         return 1

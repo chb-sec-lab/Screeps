@@ -24,7 +24,7 @@ Das System nutzt zwei zentrale Memory-Objekte zur Steuerung:
 
 ## Control Model
 
-Die Creep-Anforderungen werden von den dezentralen `RoomManager`-Instanzen ermittelt, die priorisierte Anforderungslisten (`spawnQueue`) erstellen. Der `Boardroom` sammelt diese Listen, erstellt eine globale Warteschlange und wählt für jede Anforderung den optimalen Spawn im gesamten Imperium aus (nächstgelegen, untätig, genug Energie). Dieses globale Spawner-Modell maximiert die Effizienz und verhindert lokale Deadlocks, da eine schwache Basis nicht mehr gezwungen ist, teure Einheiten selbst zu bauen.
+Die Creep-Anforderungen werden von den `RoomManager`-Instanzen als priorisierte Listen (`spawnQueue`) erzeugt. Der `Boardroom` sammelt sie und sucht einen freien Spawn mit genug Energie. Für normale Anfragen nutzt er die lineare Raumdistanz, für Pioniere eine Route, die bekannte gefährliche Räume meidet. Eine stärkere Basis kann so einen schwachen Raum versorgen; wenn kein Spawn genug Energie hat, bleibt die Anfrage in diesem Tick unerfüllt.
 
 ## Expansion und erster Spawn
 
@@ -41,11 +41,8 @@ Die Creep-Anforderungen werden von den dezentralen `RoomManager`-Instanzen ermit
 - **Heartbeat Logs:** Liefern alle 20 Ticks einen Zustands-Snapshot der gesamten Kolonie.
 - **`docs/observations.md`:** Erfasst nicht-dringende Erkenntnisse und validierte Verbesserungen.
 - **`docs/alerts.md`:** Erfasst dringende Vorfälle, deren Behebung und präventive Maßnahmen.
-- Dokumentationsänderungen werden als Teil der Auslieferung behandelt, nicht als nachträglicher Gedanke.
+- Dokumentationsänderungen werden zusammen mit dem Code gebaut und geprüft. Ein lokaler Build oder Mock ist kein Nachweis für erfolgreiches Spielverhalten.
 
 ## Documentation Contract
 
-- Jede strukturelle Änderung muss aktualisiert werden:
-- Missions-Richtlinie in `manifest.md`
-- Begründung in `principles.md` (falls sich das Design geändert hat)
-- Mindestens ein Eintrag in `observations.md` oder `alerts.md`
+Bei einer strukturellen Änderung werden `manifest.md`, bei einem geänderten Design auch `principles.md`, und mindestens ein Eintrag in `observations.md` oder `alerts.md` aktualisiert. Der Eintrag trennt Codeprüfung und Live-Beobachtung.

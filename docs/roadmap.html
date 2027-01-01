@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCOS | Roadmap</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <header class="shell hero">
+    <p class="kicker">SCOS Documentation</p>
+    <h1>Roadmap</h1>
+    <p class="lead">Implemented capabilities, open validation and next decisions.</p>
+    <nav class="doc-links" aria-label="Docs navigation"><a href="overview.html">Overview</a><a href="manifest.html">Manifest</a><a href="principles.html">Principles</a><a href="architecture.html">Architecture</a><a href="runbook.html">Runbook</a><a href="observations.html">Observations</a><a href="alerts.html">Alerts</a><a href="roadmap.html">Roadmap</a><a href="workflow.html">Workflow</a><a href="hub.html">Hub</a></nav>
+  </header>
+  <main class="shell grid">
+    <section class="card wide"><h2>Summary</h2><p>The current code contract is described in <a href="manifest.html">Manifest</a> and <a href="architecture.html">Architecture</a>. Historical milestones remain in <a href="observations.html">Observations</a> and <a href="alerts.html">Alerts</a>.</p></section>
+    <section class="card"><h2>Implemented in code</h2><ul><li>Dynamic per-room economy quotas and a global spawn queue.</li><li>Scout inventory with owner, reservation, sources, minerals, hostile units and Invader Cores.</li><li>Ranked expansion candidates with explicit exclusion reasons and a first-spawn pioneer mission.</li><li>Manual and bounded automatic lab/factory jobs with Chemist logistics.</li></ul></section>
+    <section class="card"><h2>Validation still open</h2><ul><li>Observe a complete lab and factory production cycle in the game and record room, tick, resource amounts and errors.</li><li>Check candidate ranking after a scout scan and after the next 1000-tick refresh; verify that unsafe and stale rooms are excluded.</li><li>Observe a new claim through first-spawn completion before describing expansion as fully autonomous.</li><li>Compare CPU, spawn utilization and energy balance before and after the change. Use game logs or the UI, not code inspection alone.</li></ul></section>
+    <section class="card"><h2>Next engineering decisions</h2><ul><li>Adjust production thresholds only after measured resource demand and stock movement are available.</li><li>Revisit remote-hauler and Edge-Link throughput using actual route times and link utilization.</li><li>Add a repeatable game simulation if live observations reveal a specific regression that mocks do not cover.</li></ul></section>
+  </main>
+  <footer class="shell footer"><p>Docs version <code>9.5.3</code> | Released (UTC) <code>2027-01-01T00:35:59Z</code></p></footer>
+</body>
+</html>

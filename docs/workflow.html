@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCOS | Workflow</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <header class="shell hero">
+    <p class="kicker">SCOS Documentation</p>
+    <h1>Workflow</h1>
+    <p class="lead">Delivery steps and documentation quality gates.</p>
+    <nav class="doc-links" aria-label="Docs navigation"><a href="overview.html">Overview</a><a href="manifest.html">Manifest</a><a href="principles.html">Principles</a><a href="architecture.html">Architecture</a><a href="runbook.html">Runbook</a><a href="observations.html">Observations</a><a href="alerts.html">Alerts</a><a href="roadmap.html">Roadmap</a><a href="workflow.html">Workflow</a><a href="hub.html">Hub</a></nav>
+  </header>
+  <main class="shell grid">
+    <section class="card wide"><h2>Purpose</h2><p>Define a predictable development and delivery process for game code, documentation, and operational logs.</p></section>
+    <section class="card"><h2>Environment</h2><ul><li>IDE: VSCodium on Linux</li><li>Repository: Git</li><li>Runtime target: Screeps local script directory via <code>deploy.sh</code></li></ul></section>
+    <section class="card"><h2>Task Model</h2><ul><li><code>Deploy Screeps</code> (default build task): copies <code>.js</code> game files to the Screeps runtime directory.</li><li><code>Docs: Build</code>: generates <code>docs/*.html</code> from <code>docs/*.md</code> using <code>python3 scripts/build-docs.py</code>.</li><li><code>Deploy + Docs</code>: sequential task for both runtime deploy and docs generation.</li></ul></section>
+    <section class="card"><h2>Daily Loop</h2><p>1. Implement or adjust game logic in <code>.js</code> files. 2. Run <code>Ctrl+Shift+B</code> to deploy runtime code. 3. Observe runtime logs and behavior. 4. If documentation changed, run <code>Docs: Build</code>. 5. Commit source + generated artifacts together.</p></section>
+    <section class="card"><h2>Documentation Pipeline</h2><ul><li>Source of truth: <code>docs/*.md</code></li><li>Generated site pages: <code>docs/*.html</code></li><li>Metadata source: <code>docs/version.json</code></li><li>Build: <code>python3 scripts/build-docs.py</code></li><li>Read-only consistency and local-link check: <code>python3 scripts/build-docs.py --check</code></li><li>Metadata requirements:</li><li><code>version</code> in SemVer format (<code>major.minor.patch</code>)</li><li><code>released_at_utc</code> in ISO 8601 UTC (<code>YYYY-MM-DDTHH:MM:SSZ</code>)</li><li><code>Date-Time (UTC)</code> fields in logs must use ISO 8601 UTC format.</li></ul></section>
+    <section class="card"><h2>Logging Policy</h2><ul><li>Non-urgent findings go to <code>docs/observations.md</code>.</li><li>Incidents go to <code>docs/alerts.md</code>.</li><li>Entries must include factual context, impact, action, and evidence.</li><li>Runtime telemetry layers:</li><li>Heartbeat every <code>20</code> ticks</li><li>Tactical audit every <code>200</code> ticks</li><li>Strategic audit every <code>3600</code> ticks</li></ul></section>
+    <section class="card"><h2>Quality Gates</h2><ul><li>Do not commit broken docs generation.</li><li>Do not commit invalid timestamp formats.</li><li>Separate configured behavior, local checks and observed game behavior in current-status claims.</li><li>Label historical observations by their date; old entries do not prove the current colony state.</li><li>Keep role policies and quotas aligned between <code>manifest.md</code> and runtime behavior.</li><li>Keep <code>Memory.audit</code> retention bounded to avoid memory bloat.</li><li>Prefer deterministic anti-oscillation guards for logistics roles (scavenger/hauler/remoteMiner).</li></ul></section>
+  </main>
+  <footer class="shell footer"><p>Docs version <code>9.5.3</code> | Released (UTC) <code>2027-01-01T00:35:59Z</code></p></footer>
+</body>
+</html>
