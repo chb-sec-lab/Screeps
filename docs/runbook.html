@@ -30,10 +30,18 @@
 <ul><li>Check the current expansion mission:</li></ul>
 <p><code>({ target: Memory.empire &amp;&amp; Memory.empire.targetRoom, gcl: Game.gcl.level, owned: Object.values(Game.rooms).filter(r =&gt; r.controller &amp;&amp; r.controller.my).length, pioneers: Object.values(Game.creeps).filter(c =&gt; c.memory.role === 'pioneer').length })</code></p>
 <ul><li>If no target is selected, check the candidate's <code>lastUpdated</code>, <code>sources</code>, <code>owner</code>, <code>reservation</code>, <code>hostileTowers</code>, <code>dangerUntil</code> and its entry in <code>Memory.remoteRooms</code>. The selector runs every 1000 ticks and needs a safe route of at most four rooms.</li></ul>
+<ul><li>Show ranked expansion rooms and their exclusion reasons (refreshed every 1000 ticks):</li></ul>
+<p><code>expansionCandidates(20)</code></p>
+<ul><li>Show current threat markers, NPC/player owners and minerals:</li></ul>
+<p><code>intel()</code></p>
 <ul><li>Start a lab reaction (e.g., produce Ghodium):</li></ul>
 <p><code>Memory.rooms['W7N8'].reaction = ['G', 'H']</code></p>
 <ul><li>Start a factory job (e.g., produce utrium bars):</li></ul>
-<p><code>Memory.rooms['W7N8'].factoryJob = { produce: 'utrium_bar', components: { 'U': 500 } }</code></p></section>
+<p><code>Memory.rooms['W7N8'].factoryJob = { produce: 'utrium_bar' }</code></p>
+<ul><li>Diagnose idle Chemists and missing reagents or factory ingredients:</li></ul>
+<p><code>industryStatus('W7N8')</code></p>
+<ul><li>Disable automatic production in one room while retaining manual jobs and cleanup:</li></ul>
+<p><code>Memory.rooms['W7N8'].autoIndustry = false</code></p></section>
     <section class="card wide"><h2>Console Checks</h2><ul><li>Role distribution:</li></ul>
 <p><code>_.countBy(Game.creeps, c =&gt; c.memory.role)</code></p>
 <ul><li>Creeps assigned to a specific room:</li></ul>
@@ -43,6 +51,6 @@
 <ul><li>Get current scout intelligence for a room:</li></ul>
 <p><code>Memory.inventory.rooms['W9N6']</code></p></section>
   </main>
-  <footer class="shell footer"><p>Docs version <code>9.5.1</code> | Released (UTC) <code>2027-01-01T00:15:45Z</code></p></footer>
+  <footer class="shell footer"><p>Docs version <code>9.5.2</code> | Released (UTC) <code>2027-01-01T00:26:26Z</code></p></footer>
 </body>
 </html>

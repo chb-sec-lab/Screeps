@@ -53,6 +53,14 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 - Die Bewertung bevorzugt zwei Quellen, bisher fehlende Mineraltypen, kurze sichere Wege und Einträge in `Memory.empire.wishlist`. Ein gültiges laufendes Ziel bleibt erhalten.
 - `Boardroom` hält einen Scout nach der globalen Quote vor und fordert für das Ziel einen `pioneer` an. Nach dem Claim bleibt das Ziel aktiv, bis der erste Spawn gebaut ist. Ein fehlender Pionier wird ersetzt; erst danach kann ein neues Ziel gewählt werden.
 - `Memory.inventory.rooms` speichert Besitzer, Reservierung, Restdauer und Gefahrenmarkierung. Remote-Reservierungen werden bei eigener Reservierung unter 1000 Restticks erneuert.
+- Die Aufklärung speichert zusätzlich aktuelle feindliche Creeps, aktive Kampf-Creeps, ihre Besitzer und Invader Cores. `threatLastSeen` und `dangerUntil` bleiben nach Abzug der Gegner erhalten; aktuelle Beobachtung und Nachwirkzeit sind getrennte Signale.
+- Alle 1000 Ticks enthält `Memory.empire.candidates` bis zu 50 bewertete Räume mit Quellen, Mineraltyp, Distanz, Score und Ausschlussgründen. Diese Liste wird auch bei vollem GCL erstellt; nur das Claimen wartet dann.
+
+## Industriepolitik
+
+- Ein `chemist` wird nur bei einem gültigen Auftrag oder bei aufzuräumenden Lab-/Fabrikbeständen angefordert. Er kann die Fabrik auch bedienen, wenn kein Lab-Anker gespeichert ist.
+- Manuelle `room.memory.reaction = ['H', 'O']` und `room.memory.factoryJob = { produce: 'utrium_bar' }` haben Vorrang. Fehlende Fabrikzutaten werden aus `COMMODITIES` ergänzt.
+- Ohne manuellen Auftrag verarbeitet die Automatik nur verfügbare Grundmineral-Paare und einfache Fabrikrezepte bei Energie- und Rohstoffüberschuss. Sie begrenzt den Lagerbestand des Produkts auf 2000 Einheiten. `room.memory.autoIndustry = false` schaltet nur automatische Aufträge ab; manuelle Aufträge und Aufräumen bleiben aktiv.
 
 ## Verteidigungs- und Wartungsrichtlinie
 

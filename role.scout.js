@@ -10,8 +10,17 @@ module.exports = {
         // Auto-Recycle Reset Logic
         if (creep.memory.lastIdleTick !== Game.time - 1) creep.memory.idleCount = 0;
 
+        // Record units, structures, ownership and minerals before an escape or attack.
+        if (creep.memory.lastRoom !== creep.room.name) {
+            inventory.scanRoom(creep.room);
+            creep.memory.lastRoom = creep.room.name;
+            creep.say('Scanning');
+        }
+
         // --- ÜBERLEBENS-REFLEX (Flee) ---
-        if (creep.hits < creep.hitsMax) {
+        const roomIntel = Memory.inventory && Memory.inventory.rooms[creep.room.name];
+        if (creep.hits < creep.hitsMax || roomIntel &&
+            (roomIntel.hostileTowers > 0 || roomIntel.invaderCores > 0 || roomIntel.hostileCombatants > 0)) {
             creep.say('Flee:Enemy');
             if (Memory.inventory && Memory.inventory.rooms[creep.room.name]) {
                 Memory.inventory.rooms[creep.room.name].dangerUntil = Game.time + 1500; // Raum für ~1 Stunde sperren
@@ -21,7 +30,8 @@ module.exports = {
             // Hochgradig CPU-optimierte Flucht vor allen Feinden/Türmen
             const hostiles = creep.room.find(FIND_HOSTILE_CREEPS);
             const towers = creep.room.find(FIND_HOSTILE_STRUCTURES, { filter: s => s.structureType === STRUCTURE_TOWER });
-            const threats = [...hostiles, ...towers];
+            const cores = creep.room.find(FIND_HOSTILE_STRUCTURES, { filter: s => s.structureType === STRUCTURE_INVADER_CORE });
+            const threats = [...hostiles, ...towers, ...cores];
             
             if (threats.length > 0) {
                 const goals = threats.map(t => ({ pos: t.pos, range: 10 }));
@@ -58,13 +68,6 @@ module.exports = {
                 creep.moveTo(target, { visualizePathStyle: { stroke: '#ff0000' } });
             }
             return; // Wenn wir angreifen, machen wir nichts anderes.
-        }
-
-        // 1. Raum abscannen
-        if (creep.memory.lastRoom !== creep.room.name) {
-            inventory.scanRoom(creep.room);
-            creep.memory.lastRoom = creep.room.name;
-            creep.say('Scanning');
         }
 
         // BORDER BOUNCE FIX

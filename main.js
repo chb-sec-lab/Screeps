@@ -53,6 +53,7 @@ Creep.prototype.moveTo = function(target, opts) {
                 if (rData.dangerUntil && Game.time < rData.dangerUntil) return false; // Raum ist temporär gesperrt
                 if (rData.owner && !rData.my) return false;
                 if (rData.hostileTowers > 0 && !rData.my) return false; // Feindliche Base! Umweg berechnen.
+                if (rData.invaderCores > 0) return false;
             }
         }
 
@@ -73,16 +74,41 @@ global.intel = function() {
     console.log(`--- SCOS SCOUT INTEL ---`);
     Object.keys(intel).forEach(r => {
         let d = intel[r];
-        let owner = d.my ? 'ME' : (d.reservation || 'None');
+        let owner = d.my ? 'ME' : (d.owner || d.reservation || 'None');
         let danger = '';
         if (d.dangerUntil && Game.time < d.dangerUntil) {
             danger = ` | ⚠️ DANGER (${d.dangerUntil - Game.time}t)`;
         } else if (d.hostileTowers > 0 && !d.my) {
             danger = ` | 🏰 ENEMY BASE`;
         }
-        console.log(`🌍 [${r}] | 👑 Owner: ${owner} | ⚡ Src: ${d.sources} | 💎 Min: ${d.mineralAmount} | ⏱️ Scan: ${Game.time - d.lastUpdated}t ago${danger}`);
+        console.log(`🌍 [${r}] | 👑 Owner: ${owner} | ⚡ Src: ${d.sources} | 💎 ${d.mineralType || '-'}:${d.mineralAmount} | 👾 ${d.hostileCreeps || 0} (${(d.hostileOwners || []).join(',') || '-'}) / cores:${d.invaderCores || 0} | ⏱️ Scan: ${Game.time - d.lastUpdated}t ago${danger}`);
     });
     return "Intel report generated.";
+};
+
+global.expansionCandidates = function(limit = 20) {
+    const empire = Memory.empire || {};
+    const list = (empire.candidates || []).slice(0, Math.max(0, Math.min(50, limit)));
+    console.log(`--- EXPANSION CANDIDATES (scanned at ${empire.candidatesUpdated || 'never'}) ---`);
+    list.forEach(c => console.log(`${c.room} | ${c.eligible ? 'READY' : c.reasons.join(',')} | score:${c.score === null ? '-' : c.score} | route:${c.distance === null ? '-' : c.distance} | sources:${c.sources} | mineral:${c.mineralType || '-'} | owner:${c.owner || '-'} | threats:${(c.hostileOwners || []).join(',') || '-'} / cores:${c.invaderCores}`));
+    return `${list.length} candidates listed; current target: ${empire.targetRoom || 'none'}`;
+};
+
+global.industryStatus = function(roomName) {
+    const room = Game.rooms[roomName];
+    if (!room || !room.controller || !room.controller.my) return `No owned visible room: ${roomName}`;
+    const production = require('utils.production');
+    const layout = production.getLabLayout(room);
+    const reaction = production.getReaction(room, layout);
+    const factory = room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_FACTORY })[0];
+    const job = production.getFactoryJob(room, factory);
+    const chemists = Object.values(Game.creeps).filter(c => c.memory.role === 'chemist' && c.memory.workRoom === roomName);
+    const reagents = reaction ? reaction.map(r => `${r}:${production.stock(room, r)}`) : [];
+    const components = job ? Object.keys(job.components).map(r =>
+        `${r}:${factory.store[r] || 0}/${job.components[r]} (reserve ${production.stock(room, r)})`) : [];
+    return JSON.stringify({ room: roomName, autoIndustry: room.memory.autoIndustry !== false,
+        chemists: chemists.length, labsReady: !!layout, reaction, reagents,
+        factory: !!factory, factoryJob: job && job.produce, components });
 };
 
 module.exports.loop = function () {

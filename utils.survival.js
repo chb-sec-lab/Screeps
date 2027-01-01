@@ -49,6 +49,7 @@ module.exports = {
     isRoomDangerous: function(roomName) {
         const rData = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[roomName] : null;
         if (!rData) return false; // No intel, assume safe for now
-        return (rData.dangerUntil && Game.time < rData.dangerUntil) || (rData.hostileTowers > 0 && !rData.my);
+        return !!((rData.dangerUntil && Game.time < rData.dangerUntil) ||
+            (rData.owner && !rData.my) || rData.hostileTowers > 0 || rData.invaderCores > 0);
     }
 };

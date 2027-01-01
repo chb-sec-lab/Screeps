@@ -59,6 +59,9 @@ class Boardroom {
             const owned = target && target.controller && target.controller.my;
             const needsSpawn = owned && target.find(FIND_MY_SPAWNS).length === 0;
             const canClaim = !owned && inv && !inv.owner &&
+                (!inv.reservation || inv.reservation === Object.values(Game.spawns)[0]?.owner.username) &&
+                Game.time - inv.lastUpdated <= 20000 &&
+                inv.hostileCreeps === 0 && inv.hostileTowers === 0 && !inv.invaderCores &&
                 (!inv.dangerUntil || Game.time >= inv.dangerUntil) &&
                 Object.values(Game.rooms).filter(r => r.controller && r.controller.my).length < Game.gcl.level;
 
@@ -113,7 +116,7 @@ class Boardroom {
                             const intel = Memory.inventory && Memory.inventory.rooms && Memory.inventory.rooms[roomName];
                             if (intel && ((intel.owner && !intel.my) ||
                                 (intel.dangerUntil && Game.time < intel.dangerUntil) ||
-                                (intel.hostileTowers > 0 && !intel.my))) return Infinity;
+                                (intel.hostileTowers > 0 && !intel.my) || intel.invaderCores > 0)) return Infinity;
                             return 1;
                         }
                     });

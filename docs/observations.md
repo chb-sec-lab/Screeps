@@ -17,6 +17,13 @@ Capture non-urgent observations that improve system design, role policy, and ope
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T00:26:26Z`
+- Context: Review of idle Chemists, threat retention and expansion scouting.
+- Observation: The Chemist returned early without a saved lab anchor, its factory-product predicate could never be true, and idle workers were repeatedly requested without actionable jobs. Intel did not separate current enemy units and Invader Cores from the danger cooldown or expose a ranked room list.
+- Impact: Existing labs and factories could remain unused while expansion decisions lacked visible reasons.
+- Action: Added a shared production planner with manual overrides and bounded automatic basic recipes; fixed factory unloading and job-based Chemist demand. Inventory now records hostile owners, combatants and cores separately and maintains a scored candidate list with exclusion reasons.
+- Evidence: Local syntax checks and mock runs covered factory unloading without an anchor, basic recipe selection, manual override, NPC/core detection, danger retention and candidate ranking. Live game behavior remains unverified.
+
 - Date-Time (UTC): `2027-01-01T00:15:45Z`
 - Context: Code review of autonomous colony growth and first-spawn bootstrap.
 - Observation: The previous selector used one fixed home room and retained stale targets; a newly claimed room could recycle its pioneer before the first spawn was built. Scout replenishment was also absent from the global queue.

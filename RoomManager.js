@@ -5,6 +5,7 @@
 const utils = require('utils');
 const roomsConfig = require('config.rooms');
 const rolesConfig = require('config.roles');
+const production = require('utils.production');
 
 class RoomManager {
     constructor(roomName) {
@@ -98,7 +99,7 @@ class RoomManager {
             if (inv && inv.extractors > 0 && inv.mineralAmount > 0 && count('mineralMiner', 'workRoom') < 1) {
                 this.queueSpawn('mineralMiner', { workRoom: this.roomName }, 80);
             }
-            if (inv && ((inv.labs >= 3) || (inv.factory > 0)) && count('chemist', 'workRoom') < 1) {
+            if (production.hasWork(room) && count('chemist', 'workRoom') < 1) {
                 this.queueSpawn('chemist', { workRoom: this.roomName }, 85);
             }
         }
