@@ -46,6 +46,8 @@ Der globale Spawner behandelt alle Einträge in `Game.spawns` gleich. Mehrere Sp
 
 `utils.market` führt Terminal-Transfers und Marktgeschäfte aus. Der lokale Hauler versorgt das Terminal aus Storage, sobald ein ausreichender Energiepuffer besteht. Ein Power Spawn nutzt denselben Chemist für Power und Energie; `structure.powerSpawn` verarbeitet Power ausschließlich nach `room.memory.processPower = true` und oberhalb der lokalen Energiereserve.
 
+Der Chemist reserviert nach einer Lieferung mehrere Ticks für Lab- und Fabrikarbeiten, damit eine laufende Power-Spawn-Versorgung Produktabholung nicht verdrängt. `utils.expansion.getStatus()` berechnet aus Ziel, GCL, Pionieren und Spawn-Baustellen einen lesenden Missionsstatus. Dieser erscheint im Heartbeat; die Power-Spawn-Zustände erscheinen dort nur für tatsächlich gebaute Strukturen.
+
 ## Logging and Learning Loop
 
 - **Heartbeat Logs:** Liefern alle 20 Ticks einen Zustands-Snapshot der gesamten Kolonie.

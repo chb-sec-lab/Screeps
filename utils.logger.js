@@ -19,11 +19,29 @@ module.exports = {
         const recycleStr = stats.recycling > 0 ? ` | ♻️ ${stats.recycling} recycling` : '';
         const creditsStr = stats.credits !== undefined ? ` | 💰 ${Math.floor(stats.credits).toLocaleString()}c (+${Math.floor(stats.earned || 0)})` : '';
 
-        console.log(`🌍 GLOBAL | Pop: ${stats.pop}/${stats.cap} | CPU: ${cpu} (Bucket: ${bucketStr})${creditsStr}${recycleStr}`);
+        console.log(`🌍 GLOBAL | Pop: ${stats.pop}/${stats.cap} | CPU: ${cpu}/${stats.cpuLimit || '?'} (Bucket: ${bucketStr})${creditsStr}${recycleStr}`);
 
         // QUEUE LINE
         const queueInfo = (stats.queue && stats.queue.length) ? stats.queue.slice(0, 5).join(' ➔ ') : 'clear';
         console.log(`📋 QUEUE  | ${queueInfo}`);
+
+        const expansion = stats.expansion;
+        if (expansion) {
+            const pioneerInfo = expansion.pioneers.slice(0, 2)
+                .map(p => `${p.state}@${p.room}`).join(', ');
+            const mission = expansion.target ? `${expansion.target} ${expansion.stage}` :
+                expansion.stage + (expansion.candidateReason ? ` (${expansion.candidateReason})` : '');
+            const scanAge = expansion.candidatesUpdated === null ? 'never' :
+                `${Game.time - expansion.candidatesUpdated}t`;
+            console.log(`🚀 EXPAND | GCL ${expansion.owned}/${expansion.gcl} | ${mission} | candidates ${expansion.eligible}/${expansion.candidates} | scan ${scanAge}` +
+                (pioneerInfo ? ` | pioneers ${pioneerInfo}` : '') +
+                (expansion.stage === 'buildSpawn' ? ` | spawn sites ${expansion.spawnSites}` : ''));
+        }
+
+        for (const entry of stats.powerSpawns || []) {
+            const status = entry.status;
+            console.log(`⚡ POWER  | ${entry.room} ${status.state} | E ${status.energy} (stock ${status.energyStock}) | P ${status.power} (stock ${status.powerStock}) | chemists ${status.chemists}`);
+        }
 
         // DEADLOCK LINE (Nur sichtbar im Notfall)
         if (stats.deadlocks && stats.deadlocks.length > 0) {

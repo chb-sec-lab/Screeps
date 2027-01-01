@@ -167,12 +167,12 @@ function getPowerSpawnSupply(room) {
     if (!powerSpawn) return null;
     const powerAvailable = (powerSpawn.store[RESOURCE_POWER] || 0) +
         stock(room, RESOURCE_POWER) + inTransit(room, RESOURCE_POWER);
-    if (powerAvailable <= 0) return null;
     const energyAvailable = stock(room, RESOURCE_ENERGY) + inTransit(room, RESOURCE_ENERGY) > 50000;
     if (powerSpawn.store[RESOURCE_ENERGY] < 1000 && energyAvailable &&
         powerSpawn.store.getFreeCapacity(RESOURCE_ENERGY) > 0) {
         return { powerSpawn, resource: RESOURCE_ENERGY };
     }
+    if (powerAvailable <= 0) return null;
     if (powerSpawn.store.getFreeCapacity(RESOURCE_POWER) > 0 &&
         stock(room, RESOURCE_POWER) + inTransit(room, RESOURCE_POWER) > 0) {
         return { powerSpawn, resource: RESOURCE_POWER };
@@ -181,6 +181,27 @@ function getPowerSpawnSupply(room) {
         return { powerSpawn, resource: RESOURCE_ENERGY };
     }
     return null;
+}
+
+function getPowerSpawnStatus(room) {
+    const powerSpawn = room.find(FIND_MY_STRUCTURES, {
+        filter: s => s.structureType === STRUCTURE_POWER_SPAWN
+    })[0];
+    if (!powerSpawn) return null;
+    const energyStock = stock(room, RESOURCE_ENERGY);
+    const powerStock = stock(room, RESOURCE_POWER);
+    const energy = powerSpawn.store[RESOURCE_ENERGY] || 0;
+    const power = powerSpawn.store[RESOURCE_POWER] || 0;
+    const enabled = room.memory.processPower === true;
+    let state = 'disabled';
+    if (enabled && energyStock <= 50000) state = 'energyReserve';
+    else if (enabled && energy < 1000) state = 'loadingEnergy';
+    else if (enabled && power + powerStock === 0) state = 'noPower';
+    else if (enabled && power === 0) state = 'loadingPower';
+    else if (enabled) state = 'ready';
+    return { energy, power, energyStock, powerStock, enabled, state,
+        chemists: Object.values(Game.creeps).filter(c => c.memory.role === 'chemist' &&
+            c.memory.workRoom === room.name && !c.memory.recycle).length };
 }
 
 function hasWork(room) {
@@ -195,4 +216,4 @@ function hasWork(room) {
 }
 
 module.exports = { stock, getLabLayout, getReaction, getFactoryJob, getNukerSupply,
-    getPowerSpawnSupply, hasWork };
+    getPowerSpawnSupply, getPowerSpawnStatus, hasWork };

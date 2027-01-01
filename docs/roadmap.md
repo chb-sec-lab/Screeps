@@ -18,6 +18,8 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Observe a new claim through first-spawn completion before describing expansion as fully autonomous.
 - Confirm Observer next-tick vision, RCL 7/8 Spawn usage, and Nuker loading only when deliberately enabled.
 - Confirm Terminal energy replenishment and actual transfers, then deliberately enable a Power Spawn and record a complete processing cycle.
+- Use `expansionStatus()` to trace the claimed `W9N7` room through first Spawn construction; verify the two reported Pioneers' actual rooms and states. Use Power Spawn status to distinguish disabled processing, low energy reserve and missing Power.
+- Investigate the observed CPU bucket decline with the new CPU-limit readout before increasing scan or construction frequency.
 - Compare CPU, spawn utilization and energy balance before and after the change. Use game logs or the UI, not code inspection alone.
 - Verify that newly calculated Scout/Pioneer routes avoid blacklisted and known dangerous rooms; watch construction planning in rooms with border-near anchors.
 

@@ -44,6 +44,7 @@ module.exports = {
                 nukerSupply.nuker.store.getFreeCapacity(carried) > 0) {
                 if (act(creep, 'transfer', nukerSupply.nuker, carried) === OK) {
                     delete creep.memory.deliveryTarget;
+                    creep.memory.specialSupplyAfter = Game.time + 5;
                 }
                 return;
             }
@@ -54,6 +55,7 @@ module.exports = {
                 if (powerSpawn && powerSpawn.store.getFreeCapacity(carried) > 0) {
                     if (act(creep, 'transfer', powerSpawn, carried) === OK) {
                         delete creep.memory.deliveryTarget;
+                        creep.memory.specialSupplyAfter = Game.time + 5;
                     }
                     return;
                 }
@@ -78,7 +80,29 @@ module.exports = {
             else creep.say('No Sink');
             return;
         }
-        if (!nukerSupply && !powerSupply) delete creep.memory.deliveryTarget;
+        if (creep.memory.deliveryTarget === 'nuker' && !nukerSupply ||
+            creep.memory.deliveryTarget === 'powerSpawn' && !powerSupply) {
+            delete creep.memory.deliveryTarget;
+        }
+
+        // Reserve alternating idle turns for high-RCL supply, even while
+        // continuously running labs or factories leave products to collect.
+        const specialSupply = (creep.memory.deliveryTarget === 'nuker' && nukerSupply) ||
+            (creep.memory.deliveryTarget === 'powerSpawn' && powerSupply) ||
+            (nukerSupply && powerSupply ?
+                (Math.floor(Game.time / 2) % 2 === 0 ? nukerSupply : powerSupply) :
+                nukerSupply || powerSupply);
+        if (specialSupply && (creep.memory.deliveryTarget ||
+            Game.time % 2 === 0 && Game.time >= (creep.memory.specialSupplyAfter || 0))) {
+            const source = sourceFor(room, specialSupply.resource);
+            if (source) {
+                const result = act(creep, 'withdraw', source, specialSupply.resource);
+                if (result === OK || result === ERR_NOT_IN_RANGE) {
+                    creep.memory.deliveryTarget = specialSupply.nuker ? 'nuker' : 'powerSpawn';
+                }
+                return;
+            }
+        }
 
         // Remove products and leftovers before refilling inputs.
         if (factory) {
@@ -96,24 +120,6 @@ module.exports = {
                 reaction && reaction[1];
             if (resource && (!isInput || resource !== expected)) {
                 act(creep, 'withdraw', lab, resource);
-                return;
-            }
-        }
-
-        // Share technician time between optional high-RCL structures and industry.
-        const specialSupply = (creep.memory.deliveryTarget === 'nuker' && nukerSupply) ||
-            (creep.memory.deliveryTarget === 'powerSpawn' && powerSupply) ||
-            (nukerSupply && powerSupply ?
-                (Math.floor(Game.time / 2) % 2 === 0 ? nukerSupply : powerSupply) :
-                nukerSupply || powerSupply);
-        if (specialSupply && (creep.memory.deliveryTarget || Game.time % 2 === 0 ||
-            !reaction && !job)) {
-            const source = sourceFor(room, specialSupply.resource);
-            if (source) {
-                const result = act(creep, 'withdraw', source, specialSupply.resource);
-                if (result === OK || result === ERR_NOT_IN_RANGE) {
-                    creep.memory.deliveryTarget = specialSupply.nuker ? 'nuker' : 'powerSpawn';
-                }
                 return;
             }
         }

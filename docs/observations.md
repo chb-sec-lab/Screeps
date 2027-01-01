@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T01:08:50Z`
+- Context: User-provided shard1 Heartbeat excerpt around ticks `75898220` to `75898320`, plus Power Spawn and expansion follow-up.
+- Observation: `W9N7` appeared as owned RCL 1 with no Spawn. Two Pioneers were printed under `W7N8` because the HUD grouped them by their spawning office, without showing their target or current position. CPU bucket fell from 4651 to 3465 over the excerpt while reported CPU ranged from 26.5 to 33.5. The excerpt contained no Power Spawn flags, resources or Chemist actions, so the exact reason for empty Power Spawns is unknown. Code inspection found that Power Spawn loading required local Power before delivering any energy and that continuous Lab/Factory cleanup could precede special-structure supply every turn.
+- Impact: Power Spawns could remain empty despite an enabled room and sufficient energy. Expansion progress and a possible CPU deficit were difficult to diagnose from the Heartbeat.
+- Action: Permit a 1000-energy Power Spawn precharge when explicitly enabled and above the 50000-energy local reserve, reserve alternating Chemist work while preserving cleanup time, expose Power Spawn wait reasons, and add an expansion mission line with Pioneer positions and Spawn sites. Show CPU usage against the account limit.
+- Evidence: Local syntax and mock checks cover precharge without Power, disabled state, Chemist supply versus Factory cleanup, claimed-room expansion state and HUD rendering. Actual Power Spawn filling, Pioneer progress and CPU sustainability require fresh in-game output.
+
 - Date-Time (UTC): `2027-01-01T01:01:41Z`
 - Context: Code and documentation review of routing, planning, expansion and runtime cost.
 - Observation: The global `moveTo` adapter passed `roomCallback`, while the documented `Creep.moveTo` path options use `costCallback`; its blacklist and known-danger checks therefore had no supported effect. Core-Link and Factory placement could create `RoomPosition` values outside the room near border anchors.

@@ -33,7 +33,41 @@ function routeLength(from, to) {
     return Array.isArray(route) ? route.length : Infinity;
 }
 
+function getStatus() {
+    const empire = Memory.empire || {};
+    const candidates = empire.candidates || [];
+    const target = empire.targetRoom || null;
+    const visibleTarget = target && Game.rooms[target];
+    const owned = Object.values(Game.rooms).filter(r => r.controller && r.controller.my).length;
+    const pioneers = Object.values(Game.creeps).filter(c => target && c.memory.role === 'pioneer' &&
+        c.memory.targetRoom === target && !c.memory.recycle).map(c => ({
+        name: c.name, state: c.memory.state || 'travel', room: c.room.name,
+        ttl: c.ticksToLive || null
+    }));
+    const spawnSites = visibleTarget ? visibleTarget.find(FIND_CONSTRUCTION_SITES, {
+        filter: s => s.structureType === STRUCTURE_SPAWN
+    }).length : 0;
+    let stage;
+    if (target && visibleTarget && visibleTarget.controller && visibleTarget.controller.my) {
+        stage = visibleTarget.find(FIND_MY_SPAWNS).length ? 'complete' : 'buildSpawn';
+    } else if (target) {
+        stage = pioneers.some(p => p.state === 'claim') ? 'claim' :
+            pioneers.length ? 'travel' : 'waitingPioneer';
+    } else if (owned >= Game.gcl.level) {
+        stage = 'gclFull';
+    } else {
+        stage = candidates.some(c => c.eligible) ? 'awaitingSelection' : 'scouting';
+    }
+    const firstCandidate = candidates[0];
+    return { stage, target, owned, gcl: Game.gcl.level, spawnSites, pioneers,
+        eligible: candidates.filter(c => c.eligible).length, candidates: candidates.length,
+        candidatesUpdated: empire.candidatesUpdated || null,
+        candidateReason: !target && firstCandidate && !firstCandidate.eligible ?
+            firstCandidate.reasons.join(',') : null };
+}
+
 module.exports = {
+    getStatus,
     run() {
         if (Game.time % 1000 !== 0) return;
         if (!Memory.empire) Memory.empire = {};

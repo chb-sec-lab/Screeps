@@ -171,7 +171,8 @@ class Boardroom {
             const creep = Game.creeps[name];
             const mem = creep.memory;
             // Die primäre Zuweisung bestimmt, zu welchem Raum ein Creep "gehört".
-            const assignedRoom = mem.office || mem.workRoom || mem.targetRoom || mem.homeRoom || creep.room.name;
+            const assignedRoom = (mem.role === 'pioneer' && mem.targetRoom) ||
+                mem.office || mem.workRoom || mem.targetRoom || mem.homeRoom || creep.room.name;
             if (!creepsByRoom[assignedRoom]) {
                 creepsByRoom[assignedRoom] = [];
             }

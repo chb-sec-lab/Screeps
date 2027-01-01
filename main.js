@@ -15,6 +15,7 @@ const planner = require('utils.planner');
 const inventory = require('utils.inventory');
 const market = require('utils.market');
 const expander = require('utils.expansion');
+const production = require('utils.production');
 const utils = require('utils');
 const Boardroom = require('Boardroom'); // MCA Architektur laden
 
@@ -100,6 +101,10 @@ global.expansionCandidates = function(limit = 20) {
     return `${list.length} candidates listed; current target: ${empire.targetRoom || 'none'}`;
 };
 
+global.expansionStatus = function() {
+    return JSON.stringify(expander.getStatus());
+};
+
 global.industryStatus = function(roomName) {
     const room = Game.rooms[roomName];
     if (!room || !room.controller || !room.controller.my) return `No owned visible room: ${roomName}`;
@@ -124,7 +129,6 @@ global.infrastructureStatus = function(roomName) {
         const sites = room.find(FIND_CONSTRUCTION_SITES);
         const spawns = room.find(FIND_MY_SPAWNS);
         const nuker = structures.find(s => s.structureType === STRUCTURE_NUKER);
-        const powerSpawn = structures.find(s => s.structureType === STRUCTURE_POWER_SPAWN);
         return {
             room: room.name, rcl: room.controller.level,
             spawns: spawns.map(s => ({ name: s.name, busy: !!s.spawning })),
@@ -134,9 +138,7 @@ global.infrastructureStatus = function(roomName) {
             factory: structures.some(s => s.structureType === STRUCTURE_FACTORY),
             terminal: room.terminal ? { energy: room.terminal.store[RESOURCE_ENERGY] || 0,
                 cooldown: room.terminal.cooldown } : null,
-            powerSpawn: powerSpawn ? { energy: powerSpawn.store[RESOURCE_ENERGY] || 0,
-                power: powerSpawn.store[RESOURCE_POWER] || 0,
-                processing: room.memory.processPower === true } : null,
+            powerSpawn: production.getPowerSpawnStatus(room),
             observer: structures.some(s => s.structureType === STRUCTURE_OBSERVER),
             observing: room.memory.observerPending && room.memory.observerPending.room || null,
             nuker: nuker ? { energy: nuker.store[RESOURCE_ENERGY] || 0,
@@ -235,6 +237,7 @@ module.exports.loop = function () {
     logger.report({
         recycling: recyclingCount,
         cpu: Game.cpu.getUsed(),
+        cpuLimit: Game.cpu.limit,
         bucket: Game.cpu.bucket,
         credits: Game.market ? Game.market.credits : 0,
         earned: Memory.market ? Memory.market.earned : 0,
@@ -244,6 +247,11 @@ module.exports.loop = function () {
         deadlocks: mcaData.deadlocks,
         rooms: mcaData.rooms, 
         defense: mcaData.defense,
+        expansion: Game.time % 20 === 0 ? expander.getStatus() : null,
+        powerSpawns: Game.time % 20 === 0 ? Object.values(Game.rooms)
+            .filter(room => room.controller && room.controller.my)
+            .map(room => ({ room: room.name, status: production.getPowerSpawnStatus(room) }))
+            .filter(entry => entry.status) : null,
     });
 
     // --- PASS 5: AUDIT SNAPSHOTS (Tactical + Strategic) ---
