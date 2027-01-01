@@ -4,6 +4,12 @@
  */
 const roomsConfig = require('config.rooms');
 
+function isReservedSpawnExit(room, x, y) {
+    const config = roomsConfig.registry && roomsConfig.registry[room.name];
+    return !!(config && config.protectedSpawnExits &&
+        config.protectedSpawnExits.some(pos => pos.x === x && pos.y === y));
+}
+
 // Every Spawn needs a passable adjacent tile to release a finished creep.
 // Include planned blocking sites so a complete lab stamp cannot seal it later.
 function preservesSpawnExits(room, proposed, extraSpawns = []) {
@@ -51,6 +57,7 @@ function rememberBlockingSite(room, pos, type) {
 
 module.exports = {
     preservesSpawnExits,
+    isReservedSpawnExit,
     run: function(room) {
         // Abort if global construction site limit is near (max 100)
         if (Object.keys(Game.constructionSites).length > 80) return;
@@ -281,7 +288,9 @@ module.exports = {
                         for (const offset of labStamp) {
                             const x = baseX + offset[0];
                             const y = baseY + offset[1];
-                            if (x < 2 || x > 47 || y < 2 || y > 47 || Game.map.getRoomTerrain(room.name).get(x, y) === TERRAIN_MASK_WALL) { valid = false; break; }
+                            if (x < 2 || x > 47 || y < 2 || y > 47 ||
+                                isReservedSpawnExit(room, x, y) ||
+                                Game.map.getRoomTerrain(room.name).get(x, y) === TERRAIN_MASK_WALL) { valid = false; break; }
                             const pos = new RoomPosition(x, y, room.name);
                             if (pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType !== STRUCTURE_ROAD) || pos.lookFor(LOOK_CONSTRUCTION_SITES).some(s => s.structureType !== STRUCTURE_ROAD)) { valid = false; break; }
                         }
@@ -298,7 +307,8 @@ module.exports = {
             let placed = built;
             for (let i = 0; i < labStamp.length && placed < allowed; i++) {
                 const pos = new RoomPosition(room.memory.labAnchor.x + labStamp[i][0], room.memory.labAnchor.y + labStamp[i][1], room.name);
-                if (!pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType === STRUCTURE_LAB) &&
+                if (!isReservedSpawnExit(room, pos.x, pos.y) &&
+                    !pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType === STRUCTURE_LAB) &&
                     !pos.lookFor(LOOK_CONSTRUCTION_SITES).some(s => s.structureType === STRUCTURE_LAB) &&
                     preservesSpawnExits(room, [pos])) {
                     if (room.createConstructionSite(pos, STRUCTURE_LAB) === OK) {
@@ -334,7 +344,8 @@ module.exports = {
                     const y = anchor.pos.y + dy;
                     if (x < 1 || x > 48 || y < 1 || y > 48) continue;
                     const pos = new RoomPosition(x, y, room.name);
-                    if (pos.lookFor(LOOK_STRUCTURES).length === 0 &&
+                    if (!isReservedSpawnExit(room, x, y) &&
+                        pos.lookFor(LOOK_STRUCTURES).length === 0 &&
                         pos.lookFor(LOOK_CONSTRUCTION_SITES).length === 0 &&
                         preservesSpawnExits(room, [pos])) {
                         if (Game.map.getRoomTerrain(room.name).get(pos.x, pos.y) !== TERRAIN_MASK_WALL) {
@@ -364,7 +375,8 @@ module.exports = {
                 if (path.length > 4) {
                     const midIndex = Math.floor(path.length / 2);
                     const pos = new RoomPosition(path[midIndex].x, path[midIndex].y, room.name);
-                    if (preservesSpawnExits(room, [], [pos])) {
+                    if (!isReservedSpawnExit(room, pos.x, pos.y) &&
+                        preservesSpawnExits(room, [], [pos])) {
                         if (room.createConstructionSite(pos, STRUCTURE_SPAWN) === OK) {
                             rememberBlockingSite(room, pos, STRUCTURE_SPAWN);
                             console.log(`[Planner] Auto-placing first Spawn in ${room.name} at ${pos.x},${pos.y}`);
@@ -419,7 +431,8 @@ module.exports = {
                     if (terrain === TERRAIN_MASK_WALL) continue;
 
                     const hasStuff = pos.lookFor(LOOK_STRUCTURES).length > 0 || pos.lookFor(LOOK_CONSTRUCTION_SITES).length > 0;
-                    if (hasStuff || !preservesSpawnExits(room, [pos])) continue;
+                    if (hasStuff || isReservedSpawnExit(room, x, y) ||
+                        !preservesSpawnExits(room, [pos])) continue;
 
                     // Platziere die erste fehlende Struktur aus unserer Prioritätenliste
                     for (const type of coreStructures) {

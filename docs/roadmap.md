@@ -26,7 +26,7 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Verify that newly calculated Scout/Pioneer routes avoid blacklisted and known dangerous rooms; watch construction planning in rooms with border-near anchors.
 - Confirm the W8N7 reservation timer rises from the reported 101 ticks while the Reserver is present. Verify a source Container is placed, built and filled and that the Hauler delivers energy. Z extraction requires a future owned RCL-6 room with Extractor; do not infer it from a reservation.
 - Confirm that W8N8 receives and completes its new source-adjacent Container site, then compare `harvestStatus('W8N8')` and delivered room energy. If `NoPath!` persists after the buffer is built, inspect the exact Creep and blocked target.
-- `spawnExitStatus('Spawn4')` confirmed zero permanent exits in W7N8. Compare the two adjacent Extensions using the new `repairOptions` outward access data, then repair the old layout deliberately and confirm the stuck `builder(0t)` completes. Verify the planner safeguard on the next new Spawn or Lab site.
+- `spawnExitStatus('Spawn4')` confirmed zero permanent exits in W7N8. The `(24,33)` Extension has two free outward neighbors; the `(22,35)` Extension has none. After the protected-tile code is loaded, remove only the `(24,33)` Extension deliberately, confirm `permanentOpen > 0` and `builder(0t)` completion, then verify the route and planner safeguard.
 - Verify whether W11N7 has fresh, safe two-source/O intel and a finite route after W9N7 and CPU recovery. Check live Terminal Node connections and the energy available inside each Terminal before judging internal transfers or market activity.
 
 ## Next engineering decisions

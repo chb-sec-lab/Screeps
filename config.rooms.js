@@ -28,7 +28,7 @@ module.exports = {
     // Zentrale Architektur für volle Automatisierung.
     // Konfiguriere hier manuelle Overrides (z.B. 'harvesters: 4'), die das Evolution Protocol (KI) überschreiben!
     registry: {
-        'W7N8': { type: 'CORE' }, // Heimatbasis (Vollautomatische KI-Skalierung)
+        'W7N8': { type: 'CORE', protectedSpawnExits: [{ x: 24, y: 33 }] }, // Spawn4 exit corridor
         
         'W7N7': { type: 'CORE' }, // Sekundäre Basis (2 Sources)
         

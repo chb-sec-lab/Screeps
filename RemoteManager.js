@@ -2,6 +2,7 @@
  * RemoteManager.js
  * Verwaltet "Territories" (Remote-Räume). Setzt Miner auf Container, Hauler auf Edge-Links.
  */
+const planner = require('utils.planner');
 class RemoteManager {
     constructor(officeName) {
         this.officeName = officeName;
@@ -105,7 +106,8 @@ class RemoteManager {
                         // path[0] ist 1 Feld vom Ausgang, path[1] ist 2 Felder entfernt (sicher vor Ping-Pong)
                         if (path.length >= 2) {
                             const linkPos = new RoomPosition(path[1].x, path[1].y, baseRoom.name);
-                            if (baseRoom.createConstructionSite(linkPos, STRUCTURE_LINK) === OK) {
+                            if (!planner.isReservedSpawnExit(baseRoom, linkPos.x, linkPos.y) &&
+                                baseRoom.createConstructionSite(linkPos, STRUCTURE_LINK) === OK) {
                                 console.log(`[RemoteManager] Planned Edge-Link at ${linkPos} for territory ${territoryName}`);
                             }
                         }

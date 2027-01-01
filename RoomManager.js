@@ -7,6 +7,7 @@ const roomsConfig = require('config.rooms');
 const rolesConfig = require('config.roles');
 const production = require('utils.production');
 const harvesting = require('utils.harvesting');
+const planner = require('utils.planner');
 
 class RoomManager {
     constructor(roomName) {
@@ -221,6 +222,7 @@ class RoomManager {
                             const x = target.pos.x + dx;
                             const y = target.pos.y + dy;
                             if (x < 1 || x > 48 || y < 1 || y > 48) continue;
+                            if (planner.isReservedSpawnExit(room, x, y)) continue;
                             const pos = new RoomPosition(x, y, room.name);
                             const terrain = Game.map.getRoomTerrain(room.name).get(pos.x, pos.y);
                             if (terrain === TERRAIN_MASK_WALL) continue;

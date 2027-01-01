@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T12:26:16Z`
+- Context: User sent the new `spawnExitStatus('Spawn4')` including `repairOptions` while the CPU Bucket was still near 50.
+- Observation: Of the two adjacent Extensions, the one at (24,33), ID `69e41a0fb51e11187b4a5782`, has two immediately free outward tiles; the one at (22,35) has zero. Spawn4 remains fully enclosed and holds `builder_16D0` at 0 ticks. This local ring check does not prove a full path across W7N8.
+- Impact: Removing the (24,33) Extension is the smallest observed repair likely to give Spawn4 an exit while preserving all six Labs. Without a tile reservation the automatic core or Link planners could later rebuild a blocking site there.
+- Action: Reserved (24,33) in the W7N8 topology and enforced it in core, Lab, Factory and both Link planners. Prepared a narrowly guarded, one-time in-game removal for the confirmed Extension. No structure was removed by the code change itself.
+- Evidence: The live `repairOptions` output ranks (24,33) first with `outwardOpen: 2`; a local test verifies the reserved tile is recognized and skipped by the Lab planner. Actual release of the stuck Creep and connectivity beyond the ring require a new in-game status after removal.
+
 - Date-Time (UTC): `2027-01-01T12:19:21Z`
 - Context: User proposed W11N7 with two energy sources and O, asked about Terminal Nodes, then supplied live `spawnExitStatus('Spawn4')`, `infrastructureStatus('W7N8')` and critical CPU-bucket logs.
 - Observation: The live status proves Spawn4 at (23,34) is holding `builder_16D0` at `remaining: 0` with `permanentOpen: 0`: six adjacent Labs and two Extensions at (22,35) and (24,33) block every exit. W7N8's Power Spawn was disabled with 0 energy and 0 Power despite 185966 energy stock; its Terminal held 0 energy. The CPU Bucket repeatedly reached 43-49. Code review found that the previous <50 breaker resumed a full tick immediately at 50, causing repeated near-empty cycles. The market did not check the current Terminal Node connection before sends or deals. W11N7's resource report is from the user; no current ownership, threat, route or CPU readiness evidence was supplied.
