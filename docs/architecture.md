@@ -24,7 +24,11 @@ Das System nutzt zwei zentrale Memory-Objekte zur Steuerung:
 
 ## Control Model
 
-Die Creep-Zuweisung erfolgt über Memory-Flags (`workRoom`, `targetRoom`, `homeRoom`). Die Spawn-Entscheidungen werden nicht mehr von einer zentralen `main.js`-Schleife getroffen, sondern von den dezentralen `RoomManager`-Instanzen, die ihre eigenen, priorisierten Warteschlangen (`spawnQueue`) füllen. Dies verhindert globale Deadlocks und ermöglicht eine präzisere, raum-spezifische Steuerung.
+Die Creep-Anforderungen werden von den dezentralen `RoomManager`-Instanzen ermittelt, die priorisierte Anforderungslisten (`spawnQueue`) erstellen. Der `Boardroom` sammelt diese Listen, erstellt eine globale Warteschlange und wählt für jede Anforderung den optimalen Spawn im gesamten Imperium aus (nächstgelegen, untätig, genug Energie). Dieses globale Spawner-Modell maximiert die Effizienz und verhindert lokale Deadlocks, da eine schwache Basis nicht mehr gezwungen ist, teure Einheiten selbst zu bauen.
+
+## Expansion und erster Spawn
+
+`utils.inventory` aktualisiert sichtbare Räume und erkennt frisch geclaimte Räume sofort. Danach prüft `utils.expansion` GCL, Scout-Daten und sichere Routen; `Memory.empire.targetRoom` verbindet die strategische Wahl mit dem `Boardroom`. Der `Boardroom` fordert einen Scout und bei Bedarf einen Pionier an. Für den Pionier wird ein Spawn mit ausreichend Energie und sicherer Route gewählt. `role.pioneer` claimt das Ziel und baut den ersten Spawn; `RoomManager` recycelt ihn während dieser Mission nicht. Sobald der Spawn steht, recycelt der Pionier sich selbst und der Expander kann das nächste Ziel auswählen. Die sichere Routenprüfung basiert auf bekannten Daten; unbekannte Räume bleiben ein Restrisiko.
 
 ## Logging and Learning Loop
 

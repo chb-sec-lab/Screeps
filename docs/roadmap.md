@@ -53,4 +53,4 @@ Goal: Leverage RCL 6/7 technology (Links, Spawns, Labs) and market integration.
 
 [x] Automated Construction: Phase 1 (Auto-Roads) and Phase 2 (Extensions & Storage) implemented via `utils.planner.js`.
 
-[ ] Market: Auto-sell excess resources.
+[x] Market: Auto-sell excess resources.

@@ -1,6 +1,7 @@
 /**
  * role.remoteMiner.js - SCOS v8.0.0
  * Role: Autonomous remote mining outpost operator.
+ * UPDATE: Added pre-entry danger check to prevent entering hostile rooms.
  * Behavior:
  *  - Travels to a target room.
  *  - Harvests a source and maintains its own container.
@@ -8,47 +9,19 @@
  *  - Does NOT leave the room to deliver energy. That is a hauler's job.
  */
 const rooms = require('config.rooms');
+const survival = require('utils.survival');
 
 module.exports = {
     run: function (creep) {
+        // --- UNIVERSAL SURVIVAL: First action is to check for threats in the CURRENT room ---
+        if (survival.fleeFromHostiles(creep)) return;
+
         const targetRoom = creep.memory.targetRoom || rooms.TARGET;
         const homeRoom = creep.memory.homeRoom || rooms.HOME;
 
-        // --- 1. SURVIVAL: HOSTILE INTELLIGENCE & STABLE PARKING ---
-        const targetView = Game.rooms[targetRoom];
-
-        const hostileCreeps = targetView ? targetView.find(FIND_HOSTILE_CREEPS, {
-            filter: (c) =>
-                c.getActiveBodyparts(ATTACK) > 0 ||
-                c.getActiveBodyparts(RANGED_ATTACK) > 0 ||
-                c.getActiveBodyparts(HEAL) > 0
-        }) : [];
-
-        const hostileCores = targetView ? targetView.find(FIND_HOSTILE_STRUCTURES, {
-            filter: s => s.structureType === STRUCTURE_INVADER_CORE
-        }) : [];
-
-        const hostilesInSight = hostileCreeps.length > 0 || hostileCores.length > 0;
-
-        if (hostilesInSight) {
-            creep.memory.lastDangerTick = Game.time;
-        }
-
-        // FIX "Amnesia": Remember danger for 50 ticks so they don't bounce at the border
-        const isDangerous = hostilesInSight || (creep.memory.lastDangerTick && (Game.time - creep.memory.lastDangerTick < 50));
-
-        if (isDangerous) {
-            creep.say(hostilesInSight ? 'DANGER!' : 'Wait');
-            if (creep.room.name === targetRoom) {
-                const exit = creep.pos.findClosestByRange(creep.room.findExitTo(homeRoom));
-                creep.moveTo(exit, { visualizePathStyle: { stroke: '#ff0000' } });
-            } else {
-                // Hold position in safe room to avoid "border dancing".
-                creep.say('Standby');
-                if (creep.pos.x === 0 || creep.pos.x === 49 || creep.pos.y === 0 || creep.pos.y === 49) {
-                    creep.moveTo(new RoomPosition(25, 25, creep.room.name), { range: 22 });
-                }
-            }
+        // --- BORDER BOUNCE FIX ---
+        if (creep.pos.x === 0 || creep.pos.x === 49 || creep.pos.y === 0 || creep.pos.y === 49) {
+            creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 5 });
             return;
         }
 
@@ -65,6 +38,15 @@ module.exports = {
         // --- 3. EXECUTION LOGIC ---
         if (!creep.memory.working) {
             // --- HARVEST MODE ---
+            // Check if targetRoom is dangerous before entering
+            if (creep.room.name !== targetRoom && survival.isRoomDangerous(targetRoom)) {
+                creep.say('Wait:Target');
+                // Move to a safe spot in current room and wait
+                if (!creep.pos.inRangeTo(new RoomPosition(25, 25, creep.room.name), 5)) {
+                    creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 10 });
+                }
+                return;
+            }
             if (creep.room.name !== targetRoom) {
                 if (creep.hits < creep.hitsMax && creep.room.name === homeRoom) {
                     creep.say('Wait:Heal');
@@ -100,6 +82,15 @@ module.exports = {
             }
         } else {
             // --- WORK MODE (DEPOSIT, BUILD, REPAIR) ---
+            // Check if targetRoom is dangerous before entering (even for work mode)
+            if (creep.room.name !== targetRoom && survival.isRoomDangerous(targetRoom)) {
+                creep.say('Wait:Target');
+                // Move to a safe spot in current room and wait
+                if (!creep.pos.inRangeTo(new RoomPosition(25, 25, creep.room.name), 5)) {
+                    creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 10 });
+                }
+                return;
+            }
             if (creep.room.name !== targetRoom) {
                 creep.moveTo(new RoomPosition(25, 25, targetRoom), { visualizePathStyle: { stroke: '#ffffff' }, reusePath: 50 });
                 return;

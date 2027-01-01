@@ -28,7 +28,7 @@ module.exports = {
         breacher:    0,
         healer:      0,
         resourceHauler:0, // New role: Mineral/compound transport & inter-colony transfers
-        scout:       1  // 1 global scout wandering the map
+        scout:       1  // 1 global harasser scout to disrupt weak enemy creeps
     },
 
     BODIES: {
@@ -51,7 +51,8 @@ module.exports = {
         chemist:     [CARRY, CARRY, CARRY, CARRY, MOVE, MOVE], // 200 Carry capacity, fast on roads
         remoteHauler:[CARRY, CARRY, CARRY, CARRY, CARRY, CARRY, MOVE, MOVE, MOVE], // Similar to local hauler, but for remote
         resourceHauler:[CARRY, CARRY, CARRY, CARRY, MOVE, MOVE],
+        pioneer:     [CLAIM, WORK, CARRY, MOVE, MOVE, MOVE], // Claims, builds first spawn, then recycles
         janitor:     [WORK, CARRY, CARRY, MOVE, MOVE], // MCA Maintenance
-        scout:       [MOVE]
+        scout:       [RANGED_ATTACK, RANGED_ATTACK, MOVE, MOVE, MOVE, MOVE] // Fast harasser scout
     }
 };

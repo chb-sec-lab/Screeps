@@ -1,12 +1,17 @@
 /**
  * role.remoteHauler.js - SCOS v9.1.0
  * This is a dedicated hauler for remote mining operations.
+ * UPDATE: Added pre-entry danger check to prevent entering hostile rooms.
  * Its ONLY job is to move energy from a remote room to a core base.
  */
 const rooms = require('config.rooms');
+const survival = require('utils.survival');
 
 module.exports = {
     run: function(creep) {
+        // --- UNIVERSAL SURVIVAL: First action is to check for threats in the CURRENT room ---
+        if (survival.fleeFromHostiles(creep)) return;
+
         // Clear unreachable target if the timeout has expired
         if (creep.memory.unreachableTimeout && Game.time >= creep.memory.unreachableTimeout) {
             creep.memory.unreachableTargetId = null;
@@ -36,24 +41,9 @@ module.exports = {
             return;
         }
 
-        // --- Survival Logic ---
-        // Flee from hostiles in the target room
-        let danger = false;
-        if (creep.room.name === targetRoom) {
-            const hostileCreeps = creep.room.find(FIND_HOSTILE_CREEPS, { filter: c => c.getActiveBodyparts(ATTACK) > 0 || c.getActiveBodyparts(RANGED_ATTACK) > 0 });
-            const cores = creep.room.find(FIND_HOSTILE_STRUCTURES, { filter: s => s.structureType === STRUCTURE_INVADER_CORE });
-            if (hostileCreeps.length > 0 || cores.length > 0) {
-                danger = true;
-                creep.memory.fleeCooldown = Game.time + 50; // Remember danger to prevent bouncing
-            }
-        }
-        if (danger || (creep.memory.fleeCooldown && Game.time < creep.memory.fleeCooldown)) {
-            if (creep.room.name !== homeRoom) {
-                creep.say('Flee!');
-                creep.moveTo(new RoomPosition(25, 25, homeRoom), { reusePath: 10, visualizePathStyle: { stroke: '#ff0000' } });
-            } else {
-                creep.say('Wait:Safe');
-            }
+        // --- BORDER BOUNCE FIX ---
+        if (creep.pos.x === 0 || creep.pos.x === 49 || creep.pos.y === 0 || creep.pos.y === 49) {
+            creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 5 });
             return;
         }
 
@@ -66,10 +56,20 @@ module.exports = {
         // --- Core Logic ---
         if (creep.memory.working) {
             // --- DELIVER MODE ---
+            // Check if homeRoom is dangerous before entering
+            if (creep.room.name !== homeRoom && survival.isRoomDangerous(homeRoom)) {
+                creep.say('Wait:Home');
+                // Move to a safe spot in current room and wait
+                if (!creep.pos.inRangeTo(new RoomPosition(25, 25, creep.room.name), 5)) {
+                    creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 10 });
+                }
+                return;
+            }
             if (creep.room.name !== homeRoom) {
                 creep.moveTo(new RoomPosition(25, 25, homeRoom), { reusePath: 10, visualizePathStyle: { stroke: '#ffffff' } });
                 return;
             }
+
 
             // --- DELIVERY LOGIC (mit Edge-Link Priorität) ---
             let target = null;
@@ -124,6 +124,16 @@ module.exports = {
             }
         } else {
             // --- WITHDRAW MODE ---
+            // Check if targetRoom is dangerous before entering
+            if (creep.room.name !== targetRoom && survival.isRoomDangerous(targetRoom)) {
+                creep.say('Wait:Target');
+                // Move to a safe spot in current room and wait
+                if (!creep.pos.inRangeTo(new RoomPosition(25, 25, creep.room.name), 5)) {
+                    creep.moveTo(new RoomPosition(25, 25, creep.room.name), { reusePath: 10 });
+                }
+                return;
+            }
+
             if (creep.room.name !== targetRoom) {
                 creep.moveTo(new RoomPosition(25, 25, targetRoom), { reusePath: 10, visualizePathStyle: { stroke: '#ffaa00' } });
                 return;

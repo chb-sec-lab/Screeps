@@ -38,6 +38,28 @@ module.exports = {
             return;
         }
 
+        // --- HARASSMENT PROTOCOL ---
+        // Der Scout sucht aktiv nach schwachen Zielen wie Claimern oder unbewaffneten Arbeitern.
+        const harassmentTargets = creep.room.find(FIND_HOSTILE_CREEPS, {
+            filter: c => {
+                if (rooms.ALLIES.includes(c.owner.username)) return false;
+                const hasClaim = c.body.some(p => p.type === CLAIM);
+                const hasWork = c.body.some(p => p.type === WORK);
+                const hasAttack = c.body.some(p => p.type === ATTACK || p.type === RANGED_ATTACK);
+                // Greife nur an, wenn das Ziel keine Angriffsteile hat.
+                return (hasClaim || hasWork) && !hasAttack;
+            }
+        });
+
+        if (harassmentTargets.length > 0) {
+            const target = creep.pos.findClosestByRange(harassmentTargets);
+            creep.say('Harass!');
+            if (creep.rangedAttack(target) === ERR_NOT_IN_RANGE) {
+                creep.moveTo(target, { visualizePathStyle: { stroke: '#ff0000' } });
+            }
+            return; // Wenn wir angreifen, machen wir nichts anderes.
+        }
+
         // 1. Raum abscannen
         if (creep.memory.lastRoom !== creep.room.name) {
             inventory.scanRoom(creep.room);

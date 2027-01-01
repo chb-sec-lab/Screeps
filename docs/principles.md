@@ -1,6 +1,6 @@
 # Engineering Principles
 
-[Hub](hub.html) | [Startpage (HTML)](index.html) | [Overview](index.md) | [Manifest](manifest.md) | [Architecture](architecture.md) | [Observations](observations.md) | [Alerts](alerts.md) | [Runbook](recue-commands.md)
+Hub | Overview | Manifest | Principles | Architecture | Runbook | Observations | Alerts
 
 ## Motivation
 
@@ -16,6 +16,7 @@ This project is a practical engineering framework for resilient automation:
 - Clear invariants matter more than short-lived tricks.
 - Observability is part of architecture, not a debug add-on.
 - Maintainability and explainability are first-class requirements.
+- Expansion decisions use recent scouting, reachable routes, and an explicit first-spawn completion condition.
 
 ## Non-Goals
 

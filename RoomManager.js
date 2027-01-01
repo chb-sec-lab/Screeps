@@ -17,6 +17,7 @@ class RoomManager {
         
         this.evaluateEconomyAndCull();
         this.runJanitor();
+        this.planCoreLinks();
     }
 
     evaluateEconomyAndCull() {
@@ -35,12 +36,20 @@ class RoomManager {
                 const noSp = inv.spawns === 0;
                 b = sites > 0 ? (sites > 5 ? 3 : 2) : (noSp ? 1 : 0);
                 u = sites > 0 ? 1 : 2;
-                if (rcl === 2 && inv.containers > 0 && inv.extensions > 0) { h = 1; phaseName = 'Phase 1 (Logistics)'; }
-                else { h = noSp ? 0 : 1; phaseName = noSp ? 'Bootstrap (No Spawn)' : 'Phase 1 (Pioneers)'; }
+                // OPTIMIZATION: Haulers are only useful if containers exist.
+                if (inv.containers > 0) { h = 1; phaseName = 'Phase 1 (Logistics)'; }
+                else { h = 0; phaseName = noSp ? 'Bootstrap (No Spawn)' : 'Phase 1 (Pioneers)'; }
             } else if (rcl === 3) {
                 b = sites > 0 ? (sites > 5 ? 3 : 2) : 0; u = sites > 0 ? 1 : 3; r = 1; h = 2; s = drops > 1 ? 1 : 0; phaseName = 'Phase 2 (Basic Infra)';
             } else {
-                b = sites > 0 ? (sites > 5 ? 3 : 2) : 0; u = sites > 0 ? 1 : 2; r = 1; h = 1; s = drops > 1 ? 1 : 0; phaseName = 'Phase 3 (Empire)';
+                // OPTIMIZATION: At RCL 8, only one upgrader is needed to prevent decay.
+                // OPTIMIZATION: Increased hauler baseline to 2 for better high-RCL logistics.
+                b = sites > 0 ? (sites > 5 ? 3 : 2) : 0;
+                u = (rcl === 8) ? 1 : (sites > 0 ? 1 : 2);
+                r = 1;
+                h = 2;
+                s = drops > 1 ? 1 : 0;
+                phaseName = (rcl === 8) ? 'Phase 4 (Maintenance)' : 'Phase 3 (Empire)';
             }
             
             // Self-Healing Logistics
@@ -57,6 +66,8 @@ class RoomManager {
             if (config.repairers !== undefined) r = config.repairers;
             if (config.haulers !== undefined) h = config.haulers;
             if (config.scavengers !== undefined) s = config.scavengers;
+            if (config.maxBuilders !== undefined) b = Math.min(b, config.maxBuilders);
+            if (config.maxHaulers !== undefined) h = Math.min(h, config.maxHaulers);
         }
 
         // Daten für das Boardroom-HUD sichern
@@ -69,7 +80,8 @@ class RoomManager {
             return live + queued;
         };
 
-        let maxHarvesters = (rcl >= 4) ? (inv ? inv.sources : 1) : (inv ? inv.sources * 2 : 2);
+        // OPTIMIZATION: "Fact-Based Scaling" can start at RCL 3, as a 5-WORK harvester is buildable.
+        let maxHarvesters = (rcl >= 3) ? (inv ? inv.sources : 1) : (inv ? inv.sources * 2 : 2);
         if (config && config.harvesters !== undefined) maxHarvesters = config.harvesters;
         else if (rolesConfig.COUNTS.harvester !== undefined) maxHarvesters = rolesConfig.COUNTS.harvester;
 
@@ -81,6 +93,16 @@ class RoomManager {
         if (count('repairer', 'workRoom') < r) this.queueSpawn('repairer', { workRoom: this.roomName }, 50);
         if (count('scavenger', 'workRoom') < s) this.queueSpawn('scavenger', { workRoom: this.roomName }, 60);
 
+        // --- Advanced Economy (RCL 6+) ---
+        if (rcl >= 6) {
+            if (inv && inv.extractors > 0 && inv.mineralAmount > 0 && count('mineralMiner', 'workRoom') < 1) {
+                this.queueSpawn('mineralMiner', { workRoom: this.roomName }, 80);
+            }
+            if (inv && ((inv.labs >= 3) || (inv.factory > 0)) && count('chemist', 'workRoom') < 1) {
+                this.queueSpawn('chemist', { workRoom: this.roomName }, 85);
+            }
+        }
+
         // --- 3. CULL SURPLUS (Überschuss recyceln) ---
         this.cullSurplus('harvester', 'targetRoom', maxHarvesters);
         this.cullSurplus('hauler', 'workRoom', h);
@@ -88,6 +110,7 @@ class RoomManager {
         this.cullSurplus('upgrader', 'targetRoom', u);
         this.cullSurplus('repairer', 'workRoom', r);
         this.cullSurplus('scavenger', 'workRoom', s);
+        // The pioneer owns the first-spawn mission and recycles itself once it is built.
     }
 
     cullSurplus(role, memoryKey, maxAllowed) {
@@ -112,25 +135,6 @@ class RoomManager {
         this.spawnQueue.push({ role, memory, priority });
     }
 
-    processSpawnQueue() {
-        if (this.spawnQueue.length === 0) return;
-        this.spawnQueue.sort((a, b) => a.priority - b.priority);
-        
-        const room = Game.rooms[this.roomName];
-        const availableSpawn = room.find(FIND_MY_SPAWNS).find(s => !s.spawning);
-        
-        if (availableSpawn) {
-            const request = this.spawnQueue.shift();
-            const body = utils.getOptimalBody(request.role, room.energyAvailable);
-            if (body) {
-                const spawnMemory = Object.assign({ role: request.role }, request.memory);
-                availableSpawn.spawnCreep(body, `${request.role}_${Game.time}`, { memory: spawnMemory });
-            } else {
-                this.spawnQueue.unshift(request); // Zurücklegen, falls Energie nicht reicht
-            }
-        }
-    }
-
     runJanitor() {
         const inv = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[this.roomName] : null;
         const room = Game.rooms[this.roomName];
@@ -145,6 +149,59 @@ class RoomManager {
 
         if ((decayingRoads || decayingContainers) && currentJanitors < 1) {
             this.queueSpawn('janitor', { office: this.roomName }, 70);
+        }
+    }
+
+    planCoreLinks() {
+        const room = Game.rooms[this.roomName];
+        if (!room || !room.controller || !room.controller.my || room.controller.level < 5) return;
+
+        const allowed = CONTROLLER_STRUCTURES[STRUCTURE_LINK][room.controller.level] || 0;
+        const current = room.find(FIND_MY_STRUCTURES, {filter: s => s.structureType === STRUCTURE_LINK}).length +
+                        room.find(FIND_CONSTRUCTION_SITES, {filter: s => s.structureType === STRUCTURE_LINK}).length;
+
+        if (current >= allowed) return;
+
+        let placed = current;
+
+        // Prioritätenliste der Standorte: 1. Storage, 2. Quellen, 3. Controller
+        const targets = [];
+        if (room.storage) targets.push(room.storage);
+        targets.push(...room.find(FIND_SOURCES));
+        targets.push(room.controller);
+
+        for (const target of targets) {
+            if (placed >= allowed) break;
+
+            const nearbyLinks = target.pos.findInRange(FIND_MY_STRUCTURES, 2, {filter: s => s.structureType === STRUCTURE_LINK});
+            const nearbySites = target.pos.findInRange(FIND_CONSTRUCTION_SITES, 2, {filter: s => s.structureType === STRUCTURE_LINK});
+
+            if (nearbyLinks.length === 0 && nearbySites.length === 0) {
+                let spotFound = false;
+                // Suche bevorzugt in exakt 2 Feldern Abstand (d=2), um Platz am Container zu lassen. Wenn blockiert, d=1.
+                for (let d = 2; d >= 1 && !spotFound; d--) {
+                    for (let dx = -d; dx <= d && !spotFound; dx++) {
+                        for (let dy = -d; dy <= d && !spotFound; dy++) {
+                            if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
+
+                            const pos = new RoomPosition(target.pos.x + dx, target.pos.y + dy, room.name);
+                            const terrain = Game.map.getRoomTerrain(room.name).get(pos.x, pos.y);
+                            if (terrain === TERRAIN_MASK_WALL) continue;
+
+                            const hasBlockingStructure = pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType !== STRUCTURE_ROAD);
+                            const hasBlockingSite = pos.lookFor(LOOK_CONSTRUCTION_SITES).some(s => s.structureType !== STRUCTURE_ROAD);
+
+                            if (!hasBlockingStructure && !hasBlockingSite) {
+                                if (room.createConstructionSite(pos, STRUCTURE_LINK) === OK) {
+                                    console.log(`[RoomManager] Planned Core-Link at ${pos} for target ${target.structureType || 'source'}`);
+                                    placed++;
+                                    spotFound = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

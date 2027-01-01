@@ -11,6 +11,12 @@ module.exports = {
             creep.memory.idleCount = 0;
         }
 
+        // Clear unreachable target if the timeout has expired
+        if (creep.memory.unreachableTimeout && Game.time >= creep.memory.unreachableTimeout) {
+            creep.memory.unreachableTargetId = null;
+            creep.memory.unreachableTimeout = null;
+        }
+
         // --- UNIVERSAL SURVIVAL ---
         if (survival.fleeFromHostiles(creep)) return;
 
@@ -59,7 +65,13 @@ module.exports = {
                 } else {
                     // Otherwise, harvest it.
                     if (creep.harvest(source) === ERR_NOT_IN_RANGE) {
-                        creep.moveTo(source, { visualizePathStyle: { stroke: '#ffaa00' } });
+                        if (creep.moveTo(source, { visualizePathStyle: { stroke: '#ffaa00' } }) === ERR_NO_PATH) {
+                            creep.say('NoPath:Src');
+                            // Blacklist this source for a short time
+                            creep.memory.unreachableTargetId = source.id;
+                            creep.memory.unreachableTimeout = Game.time + 5;
+                            creep.memory.targetSourceId = null; // Force re-evaluation
+                        }
                     }
                 }
             } else {
@@ -77,7 +89,7 @@ module.exports = {
 
             // 1. Priority: Adjacent Links or Containers (Stationary mining)
             target = creep.pos.findClosestByRange(FIND_STRUCTURES, {
-                filter: (s) => (s.structureType === STRUCTURE_LINK || s.structureType === STRUCTURE_CONTAINER) && 
+                filter: (s) => s.id !== creep.memory.unreachableTargetId && (s.structureType === STRUCTURE_LINK || s.structureType === STRUCTURE_CONTAINER) &&
                                s.store.getFreeCapacity(RESOURCE_ENERGY) > 0 && 
                                creep.pos.inRangeTo(s, 3)
             });
@@ -86,19 +98,23 @@ module.exports = {
             if (!target) {
                 target = creep.pos.findClosestByRange(FIND_STRUCTURES, {
                     ignoreCreeps: true,
-                    filter: (s) => (s.structureType === STRUCTURE_EXTENSION || s.structureType === STRUCTURE_SPAWN) &&
+                    filter: (s) => s.id !== creep.memory.unreachableTargetId && (s.structureType === STRUCTURE_EXTENSION || s.structureType === STRUCTURE_SPAWN) &&
                                    s.store.getFreeCapacity(RESOURCE_ENERGY) > 0
                 });
             }
 
             // 3. Priority: Storage
-            if (!target && creep.room.storage && creep.room.storage.store.getFreeCapacity(RESOURCE_ENERGY) > 0) {
+            if (!target && creep.room.storage && creep.room.storage.store.getFreeCapacity(RESOURCE_ENERGY) > 0 && creep.room.storage.id !== creep.memory.unreachableTargetId) {
                 target = creep.room.storage;
             }
 
             if (target) {
                 if (creep.transfer(target, RESOURCE_ENERGY) === ERR_NOT_IN_RANGE) {
-                    creep.moveTo(target, { visualizePathStyle: { stroke: '#ffffff' } });
+                    if (creep.moveTo(target, { visualizePathStyle: { stroke: '#ffffff' } }) === ERR_NO_PATH) {
+                        creep.say('NoPath:Del');
+                        creep.memory.unreachableTargetId = target.id;
+                        creep.memory.unreachableTimeout = Game.time + 10;
+                    }
                 }
             } else {
                 // 4. Fallback: If EVERYTHING is full, help upgrade the controller to prevent idling.
@@ -106,7 +122,11 @@ module.exports = {
                 if (creep.room.controller && creep.room.controller.my) {
                     creep.say('Aux:Upg');
                     if (creep.upgradeController(creep.room.controller) === ERR_NOT_IN_RANGE) {
-                        creep.moveTo(creep.room.controller, { visualizePathStyle: { stroke: '#ffff00' } });
+                        if (creep.moveTo(creep.room.controller, { visualizePathStyle: { stroke: '#ffff00' } }) === ERR_NO_PATH) {
+                            creep.say('NoPath:Ctrl');
+                            creep.memory.unreachableTargetId = creep.room.controller.id;
+                            creep.memory.unreachableTimeout = Game.time + 10;
+                        }
                     }
                 } else {
                     creep.drop(RESOURCE_ENERGY);

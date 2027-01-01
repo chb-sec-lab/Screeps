@@ -8,13 +8,12 @@ const logger = require('utils.logger');
 const towerLogic = require('structure.tower');
 const linkLogic = require('structure.link');
 const labLogic = require('structure.lab');
+const factoryLogic = require('structure.factory');
 const planner = require('utils.planner');
 const inventory = require('utils.inventory');
 const market = require('utils.market');
 const expander = require('utils.expansion');
-
-const coreCreeps = require('core.creeps');
-
+const utils = require('utils');
 const Boardroom = require('Boardroom'); // MCA Architektur laden
 
 const DEFENSE_COOLDOWN_TICKS = 200;
@@ -47,11 +46,12 @@ Creep.prototype.moveTo = function(target, opts) {
             return false; // ⛔ Weist den PathFinder an, diesen Raum komplett zu ignorieren
         }
 
-        // Scout-spezifische Feind-Vermeidung (Routing um Feindbasen herum)
-        if (creep.memory && creep.memory.role === 'scout' && roomName !== creep.room.name) {
+        // Scouts and pioneers avoid known hostile rooms while travelling.
+        if (creep.memory && (creep.memory.role === 'scout' || creep.memory.role === 'pioneer') && roomName !== creep.room.name) {
             const rData = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[roomName] : null;
             if (rData) {
                 if (rData.dangerUntil && Game.time < rData.dangerUntil) return false; // Raum ist temporär gesperrt
+                if (rData.owner && !rData.my) return false;
                 if (rData.hostileTowers > 0 && !rData.my) return false; // Feindliche Base! Umweg berechnen.
             }
         }
@@ -100,6 +100,7 @@ module.exports.loop = function () {
 
     // --- INVENTORY SCAN ---
     inventory.run();
+    expander.run();
 
     // --- ACTIVE REGISTRY (Topology) ---
     var activeRegistry = {}; 
@@ -118,10 +119,6 @@ module.exports.loop = function () {
         activeRegistry[Memory.empire.targetRoom] = { type: 'CORE' };
     }
 
-    
-    // --- PASS 1: CREEP LIFECYCLE ---
-    const recyclingCount = coreCreeps.run(activeRegistry); // Memory-Bereinigung & universelle Creep-Logik
-
     // --- PASS 2: INFRASTRUCTURE ---
     Object.keys(activeRegistry).forEach(roomName => {
         const room = Game.rooms[roomName];
@@ -132,12 +129,35 @@ module.exports.loop = function () {
             });
             try { linkLogic.run(room); } catch (e) { logger.log('Link Error: ' + e, 'error'); }
             try { labLogic.run(room); } catch (e) { logger.log('Lab Error: ' + e, 'error'); }
+            const factory = room.find(FIND_MY_STRUCTURES, {filter: {structureType: STRUCTURE_FACTORY}})[0];
+            if (factory) {
+                try { factoryLogic.run(factory); } catch (e) { logger.log('Factory Error: ' + e, 'error'); }
+            }
         }
     });
 
     // --- PASS 3: BOARDROOM (Modular Colony Architecture) ---
     // Ersetzt den alten core.spawner komplett
     myBoardroom.run();
+
+    // --- PASS 4: CREEP EXECUTION & LIFECYCLE ---
+    // Bereinigung von toten Creeps
+    for (let name in Memory.creeps) {
+        if (!Game.creeps[name]) delete Memory.creeps[name];
+    }
+
+    let recyclingCount = 0;
+    // Creep-Rollen ausführen
+    for (const name in Game.creeps) {
+        const creep = Game.creeps[name];
+        if (creep.memory.recycle) {
+            recyclingCount++;
+            utils.handleRecycle(creep); // Ruft die globale Recycling-Logik auf
+            continue;
+        }
+        if (creep.room) creep.room.visual.text(creep.memory.role, creep.pos.x, creep.pos.y + 0.4, { font: 0.3, color: '#a2b9d1', opacity: 0.8 });
+        utils.runCreep(creep);
+    }
     const mcaData = myBoardroom.getHUDData();
 
     logger.report({
@@ -154,7 +174,7 @@ module.exports.loop = function () {
         defense: mcaData.defense,
     });
 
-    // --- PASS 4: AUDIT SNAPSHOTS (Tactical + Strategic) ---
+    // --- PASS 5: AUDIT SNAPSHOTS (Tactical + Strategic) ---
     // Rekonstruiere roomThreats für die Audit-Funktion aus den MCA-Daten
     const roomThreats = {};
     if (mcaData.defense && mcaData.defense.alerts) {
@@ -236,17 +256,14 @@ module.exports.loop = function () {
         logger.auditStrategic(strategicSnapshot);
     }
 
-    // --- PASS 5: PIXEL GENERATION (Market/CPU) ---
+    // --- PASS 6: PIXEL GENERATION (Market/CPU) ---
     if (Game.cpu.bucket === 10000 && Game.cpu.generatePixel) {
         Game.cpu.generatePixel();
         logger.log('💎 Pixel generated! (10,000 Bucket converted)', 'success');
     }
 
-    // --- PASS 6: MARKET (Auto-Sell) ---
+    // --- PASS 7: MARKET (Auto-Sell) ---
     market.run();
-
-    // --- PASS 7: AUTO-EXPANSION ---
-    expander.run();
 
     // --- PASS 8: AUTOMATED BASE PLANNING ---
     // Alle 1001 Ticks prüfen. Verhindert CPU-Spikes und Kollisionen mit anderen Events.

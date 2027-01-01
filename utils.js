@@ -4,6 +4,13 @@
  */
 const roles = require('config.roles'); // Globale Rollen-Konfiguration laden
 
+let roleModules = {}; // Muss vor roleNames definiert werden, da es von runCreep verwendet wird
+const roleNames = ['harvester', 'hauler', 'remoteHauler', 'scavenger', 'repairer', 'defender', 'vanguard', 'medic', 'breacher', 'remoteMiner', 'builder', 'claimer', 'upgrader', 'healer', 'mineralMiner', 'chemist', 'scout', 'janitor', 'pioneer'];
+
+roleNames.forEach(name => {
+    try { roleModules[name] = require('role.' + name); } catch (e) { /* Safe Load */ }
+});
+
 function bodyCost(body) { 
     return _.sum(body, part => BODYPART_COST[part] || 0); 
 }
@@ -62,5 +69,32 @@ module.exports = {
         // 5. Fallbacks für Militär & Spezial (Kein dynamisches Skalieren im Notsystem)
         const fallback = fallbackBodies[role];
         return (fallback && bodyCost(fallback) <= energy) ? fallback : null;
+    },
+
+    runCreep: function(creep) {
+        if (!creep.memory.role) {
+            creep.memory.recycle = true;
+        }
+
+        if (creep.memory.recycle) {
+            this.handleRecycle(creep);
+            return;
+        }
+
+        if (Game.cpu.getUsed() > Game.cpu.tickLimit * 0.85) {
+            creep.say('CPU');
+            return;
+        }
+
+        if (roleModules[creep.memory.role]) {
+            try { roleModules[creep.memory.role].run(creep); } catch (e) { console.log(`Error in role ${creep.memory.role} for ${creep.name}: ${e.stack}`); }
+        }
+    },
+
+    handleRecycle: function(creep) {
+        creep.say('♻️');
+        let spawn = creep.pos.findClosestByRange(FIND_MY_SPAWNS) || Object.values(Game.spawns)[0];
+        if (spawn && creep.room.name === spawn.room.name) { if (spawn.recycleCreep(creep) === ERR_NOT_IN_RANGE) creep.moveTo(spawn); }
+        else if (spawn) { if (creep.moveTo(new RoomPosition(25, 25, spawn.room.name), { reusePath: 50 }) === ERR_NO_PATH) creep.suicide(); } else creep.suicide();
     }
 };

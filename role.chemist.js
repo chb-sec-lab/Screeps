@@ -1,11 +1,16 @@
 /**
- * role.chemist.js - SCOS Lab Technician
+ * role.chemist.js - SCOS Lab & Factory Technician
  * Verwaltet die Befüllung und Entleerung des Labor-Diamanten.
  */
 const survival = require('utils.survival');
 
 module.exports = {
     run: function(creep) {
+        // Auto-Recycle Reset Logic
+        if (creep.memory.lastIdleTick !== Game.time - 1) {
+            creep.memory.idleCount = 0;
+        }
+
         const workRoom = creep.memory.workRoom || creep.room.name;
         
         // --- UNIVERSAL SURVIVAL ---
@@ -22,6 +27,7 @@ module.exports = {
         if (!ax) { creep.say('No Anchor'); return; }
 
         const labs = creep.room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_LAB });
+        const factory = creep.room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_FACTORY })[0];
         let in1 = null, in2 = null;
         let outputs = [];
 
@@ -32,10 +38,12 @@ module.exports = {
         });
 
         if (!in1 || !in2) return;
-        const reaction = creep.room.memory.reaction; // e.g. ['O', 'H']
+        const reaction = creep.room.memory.reaction; // z.B. ['O', 'H']
+        const factoryJob = creep.room.memory.factoryJob; // z.B. { produce: 'utrium_bar', components: { 'U': 500 } }
 
         // --- 1. RUCKSACK LEEREN ---
         if (creep.store.getUsedCapacity() > 0) {
+            const sink = creep.room.terminal || creep.room.storage;
             const carried = Object.keys(creep.store)[0];
             
             if (reaction && carried === reaction[0] && in1.store.getFreeCapacity(carried) > 0) {
@@ -47,12 +55,23 @@ module.exports = {
                 return;
             }
 
-            const sink = creep.room.terminal || creep.room.storage;
+            // Fabrik beliefern
+            if (factory && factoryJob && factoryJob.components[carried] && factory.store.getFreeCapacity(carried) > 0) {
+                if (creep.transfer(factory, carried) === ERR_NOT_IN_RANGE) creep.moveTo(factory);
+                return;
+            }
+
             if (sink && creep.transfer(sink, carried) === ERR_NOT_IN_RANGE) creep.moveTo(sink);
             return;
         }
 
-        // --- 2. OUTPUTS ABSAUGEN ---
+        // --- 2. PRODUKTE ABSAUGEN ---
+        // Fabrik zuerst, da sie wertvollere Güter produziert
+        if (factory && factory.store.getUsedCapacity() > _.sum(Object.values(factory.store))) { // Hat mehr als nur Energie
+            const product = Object.keys(factory.store).find(k => k !== RESOURCE_ENERGY);
+            if (product && creep.withdraw(factory, product) === ERR_NOT_IN_RANGE) creep.moveTo(factory);
+            return;
+        }
         for (let out of outputs) {
             const outMin = Object.keys(out.store).find(k => k !== RESOURCE_ENERGY);
             if (outMin) {
@@ -74,7 +93,7 @@ module.exports = {
             return;
         }
 
-        // --- 4. INPUTS BEFÜLLEN ---
+        // --- 4. ROHSTOFFE HOLEN ---
         if (reaction) {
             const source = creep.room.terminal || creep.room.storage;
             if (source) {
@@ -88,8 +107,22 @@ module.exports = {
                 }
             }
         }
+        if (factory && factoryJob) {
+            const source = creep.room.terminal || creep.room.storage;
+            if (source) {
+                for (const component in factoryJob.components) {
+                    if ((factory.store[component] || 0) < factoryJob.components[component] && source.store[component] > 0) {
+                        if (creep.withdraw(source, component) === ERR_NOT_IN_RANGE) creep.moveTo(source);
+                        return;
+                    }
+                }
+            }
+        }
 
         creep.say('Idle:Chem');
-        if (creep.room.terminal && !creep.pos.inRangeTo(creep.room.terminal, 2)) creep.moveTo(creep.room.terminal);
+        creep.memory.lastIdleTick = Game.time;
+        creep.memory.idleCount = (creep.memory.idleCount || 0) + 1;
+        // Recycle if idle for too long, as there's no lab/factory job assigned.
+        if (creep.memory.idleCount > 150) creep.memory.recycle = true;
     }
 };

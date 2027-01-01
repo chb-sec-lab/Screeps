@@ -1,8 +1,11 @@
 /**
  * Boardroom.js
  * Zentrale Steuerlogik ("Boardroom"). Verwaltet alle eigenen Räume als "Offices".
+ * NEU: Beinhaltet die globale Spawning-Logik, um den nächstgelegenen, verfügbaren Spawn zu nutzen.
  */
 const Office = require('Office');
+const roomsConfig = require('config.rooms');
+const rolesConfig = require('config.roles');
 
 class Boardroom {
     constructor() {
@@ -11,22 +14,128 @@ class Boardroom {
     }
 
     run() {
-        // Initiiere globale Remote-Memory, falls nicht vorhanden.
-        // Standard-Konfiguration für W9N6 wie gefordert.
+        // Use the configured outposts as defaults; persistent Memory overrides remain authoritative.
         if (!Memory.remoteRooms) {
-            Memory.remoteRooms = {
-                'W9N6': { base: 'W7N8', miners: 1, haulers: 2 } // W7N8 als Beispiel-Basis
-            };
+            Memory.remoteRooms = {};
+            for (const name in roomsConfig.registry) {
+                const config = roomsConfig.registry[name];
+                if (config.type === 'REMOTE') {
+                    Memory.remoteRooms[name] = {
+                        base: config.base,
+                        miners: config.knownSources || 1,
+                        haulers: (config.knownSources || 1) * 2
+                    };
+                }
+            }
         }
 
         this.activeAlerts = [];
+        let globalSpawnQueue = [];
+
         // Iteriere dynamisch über alle sichtbaren Räume (keine fest kodierten Raumnamen)
         for (let roomName in Game.rooms) {
             let room = Game.rooms[roomName];
             if (room.controller && room.controller.my) {
                 if (!this.offices[roomName]) this.offices[roomName] = new Office(roomName);
-                const officeAlerts = this.offices[roomName].run();
-                if (officeAlerts && officeAlerts.length > 0) this.activeAlerts.push(...officeAlerts);
+                const officeResult = this.offices[roomName].run();
+                if (officeResult.alerts && officeResult.alerts.length > 0) this.activeAlerts.push(...officeResult.alerts);
+                if (officeResult.queue && officeResult.queue.length > 0) globalSpawnQueue.push(...officeResult.queue);
+            }
+        }
+
+        // Keep one scout exploring so the expander receives fresh room intel.
+        const scoutQuota = rolesConfig.COUNTS.scout || 0;
+        const scouts = Object.values(Game.creeps).filter(c => c.memory.role === 'scout' && !c.memory.recycle).length;
+        if (scouts < scoutQuota && Object.keys(Game.spawns).length > 0) {
+            const origin = Object.values(Game.spawns)[0].room.name;
+            globalSpawnQueue.push({ role: 'scout', memory: { targetRoom: origin }, priority: 75 });
+        }
+
+        // A pioneer claims the target and stays until the first spawn is complete.
+        const targetRoomName = Memory.empire ? Memory.empire.targetRoom : null;
+        if (targetRoomName) {
+            const inv = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[targetRoomName] : null;
+            const target = Game.rooms[targetRoomName];
+            const owned = target && target.controller && target.controller.my;
+            const needsSpawn = owned && target.find(FIND_MY_SPAWNS).length === 0;
+            const canClaim = !owned && inv && !inv.owner &&
+                (!inv.dangerUntil || Game.time >= inv.dangerUntil) &&
+                Object.values(Game.rooms).filter(r => r.controller && r.controller.my).length < Game.gcl.level;
+
+            if (needsSpawn || canClaim) {
+                const pioneerCount = _.filter(Game.creeps, c => c.memory.role === 'pioneer' &&
+                    c.memory.targetRoom === targetRoomName && !c.memory.recycle).length;
+                const queuedPioneer = globalSpawnQueue.some(req => req.role === 'pioneer' && req.memory.targetRoom === targetRoomName);
+                if (pioneerCount === 0 && !queuedPioneer) {
+                    globalSpawnQueue.push({ role: 'pioneer', memory: { targetRoom: targetRoomName, claimMode: 'claim' }, priority: 12 });
+                }
+            }
+        }
+
+        // --- GLOBAL SPAWNER LOGIC ---
+        // Verarbeitet die gesammelten Anfragen und wählt den besten Spawn im ganzen Imperium.
+        this.processGlobalSpawnQueue(globalSpawnQueue);
+    }
+
+    /**
+     * Processes the aggregated spawn queue from all offices, finding the best spawn for each request.
+     * @param {Array} queue - The combined, unsorted spawn queue.
+     */
+    processGlobalSpawnQueue(queue) {
+        if (queue.length === 0) return;
+
+        // 1. Sortiere die globale Warteschlange nach Priorität
+        queue.sort((a, b) => a.priority - b.priority);
+
+        // 2. Finde alle verfügbaren Spawns im Imperium
+        const idleSpawns = Object.values(Game.spawns).filter(s => !s.spawning);
+        if (idleSpawns.length === 0) return;
+
+        const utils = require('utils');
+        // 3. Iteriere durch die Anfragen und finde den besten Spawn für jede
+        for (const request of queue) {
+            let bestSpawn = null;
+            let minDistance = Infinity;
+
+            const targetRoom = request.memory.targetRoom || request.memory.workRoom || request.memory.office;
+            if (!targetRoom) continue; // Kann keinen Creep ohne Ziel spawnen
+
+            // Finde den nächstgelegenen, freien Spawn, der genug Energie hat
+            for (const spawn of idleSpawns) {
+                const body = utils.getOptimalBody(request.role, spawn.room.energyAvailable);
+                if (!body) continue; // Nicht genug Energie im Raum dieses Spawns
+
+                let distance = Game.map.getRoomLinearDistance(spawn.room.name, targetRoom);
+                if (request.role === 'pioneer') {
+                    const route = Game.map.findRoute(spawn.room.name, targetRoom, {
+                        routeCallback(roomName) {
+                            if (roomsConfig.BLACKLIST && roomsConfig.BLACKLIST.includes(roomName)) return Infinity;
+                            const intel = Memory.inventory && Memory.inventory.rooms && Memory.inventory.rooms[roomName];
+                            if (intel && ((intel.owner && !intel.my) ||
+                                (intel.dangerUntil && Game.time < intel.dangerUntil) ||
+                                (intel.hostileTowers > 0 && !intel.my))) return Infinity;
+                            return 1;
+                        }
+                    });
+                    distance = Array.isArray(route) ? route.length : Infinity;
+                }
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    bestSpawn = spawn;
+                }
+            }
+
+            if (bestSpawn) {
+                const body = utils.getOptimalBody(request.role, bestSpawn.room.energyAvailable);
+                const name = rolesConfig.generateName(request.role);
+                const spawnMemory = Object.assign({ role: request.role, office: bestSpawn.room.name }, request.memory);
+
+                const result = bestSpawn.spawnCreep(body, name, { memory: spawnMemory });
+                if (result === OK) {
+                    console.log(`[Boardroom] Global Spawn: ${bestSpawn.name} in ${bestSpawn.room.name} is spawning ${request.role} for ${targetRoom}.`);
+                    _.pull(idleSpawns, bestSpawn); // Entferne den Spawn aus der Liste der freien Spawns für diesen Tick
+                    if (idleSpawns.length === 0) return; // Alle Spawns sind jetzt beschäftigt
+                }
             }
         }
     }
@@ -36,8 +145,8 @@ class Boardroom {
         
         // 1. Globale Warteschlange aus allen lokalen Office-Queues zusammenbauen
         for (let roomName in this.offices) {
-            const rm = this.offices[roomName].roomManager;
-            if (rm && rm.spawnQueue) allQueues.push(...rm.spawnQueue);
+            const officeQueue = this.offices[roomName].roomManager.spawnQueue;
+            if (officeQueue) allQueues.push(...officeQueue);
         }
         allQueues.sort((a, b) => a.priority - b.priority);
         const queuePreview = allQueues.map(req => `${req.role}@${req.memory.targetRoom || req.memory.workRoom || '?'}`).slice(0, 5);
@@ -92,7 +201,7 @@ class Boardroom {
             const roleCounts = _.countBy(myCreeps, c => c.memory.role);
             const rolesStr = Object.entries(roleCounts).map(([role, count]) => `${roleMap[role] || role.substring(0,4).toUpperCase()}:${count}`).join(' ') || 'None';
 
-            roomReports.push({
+            roomReports.push({ // FIX: 'office' memory key for janitor and pioneer
                 name: rn, label: label, nrg: activeRoom ? activeRoom.energyAvailable : 0, cap: activeRoom ? activeRoom.energyCapacityAvailable : 0,
                 rcl: rData.rcl || 0, my: rData.my || false, reservation: rData.reservation || null, phase: rData._activeQuotas ? rData._activeQuotas.name : (isCore ? 'MCA Active' : 'Outpost'),
                 spawns: spawnsInfo, ttl: avgTtl, roles: rolesStr

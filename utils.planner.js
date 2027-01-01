@@ -17,7 +17,7 @@ module.exports = {
         this.planExtractors(room);
         this.planContainers(room);
         this.planRamparts(room);
-        this.planLinks(room);
+        this.planFactories(room);
         this.planLabs(room);
     },
 
@@ -201,59 +201,6 @@ module.exports = {
         });
     },
 
-    planLinks: function(room) {
-        // Links sind ab RCL 5 verfügbar
-        if (!room.controller || !room.controller.my || room.controller.level < 5) return;
-
-        const allowed = CONTROLLER_STRUCTURES[STRUCTURE_LINK][room.controller.level] || 0;
-        const current = room.find(FIND_MY_STRUCTURES, {filter: s => s.structureType === STRUCTURE_LINK}).length +
-                        room.find(FIND_CONSTRUCTION_SITES, {filter: s => s.structureType === STRUCTURE_LINK}).length;
-
-        if (current >= allowed) return;
-
-        let placed = current;
-        
-        // Prioritätenliste der Standorte: 1. Storage, 2. Quellen, 3. Controller
-        const targets = [];
-        if (room.storage) targets.push(room.storage);
-        targets.push(...room.find(FIND_SOURCES));
-        targets.push(room.controller);
-
-        for (const target of targets) {
-            if (placed >= allowed) break;
-
-            const nearbyLinks = target.pos.findInRange(FIND_MY_STRUCTURES, 2, {filter: s => s.structureType === STRUCTURE_LINK});
-            const nearbySites = target.pos.findInRange(FIND_CONSTRUCTION_SITES, 2, {filter: s => s.structureType === STRUCTURE_LINK});
-
-            if (nearbyLinks.length === 0 && nearbySites.length === 0) {
-                let spotFound = false;
-                // Suche bevorzugt in exakt 2 Feldern Abstand (d=2), um Platz am Container zu lassen. Wenn blockiert, d=1.
-                for (let d = 2; d >= 1 && !spotFound; d--) {
-                    for (let dx = -d; dx <= d && !spotFound; dx++) {
-                        for (let dy = -d; dy <= d && !spotFound; dy++) {
-                            if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
-
-                            const pos = new RoomPosition(target.pos.x + dx, target.pos.y + dy, room.name);
-                            const terrain = Game.map.getRoomTerrain(room.name).get(pos.x, pos.y);
-                            if (terrain === TERRAIN_MASK_WALL) continue;
-
-                            // Check for blocking structures or construction sites, but ignore roads.
-                            const hasBlockingStructure = pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType !== STRUCTURE_ROAD);
-                            const hasBlockingSite = pos.lookFor(LOOK_CONSTRUCTION_SITES).some(s => s.structureType !== STRUCTURE_ROAD);
-
-                            if (!hasBlockingStructure && !hasBlockingSite) {
-                                if (room.createConstructionSite(pos, STRUCTURE_LINK) === OK) {
-                                    placed++;
-                                    spotFound = true;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    },
-
     planLabs: function(room) {
         // Labs sind ab RCL 6 verfügbar
         if (!room.controller || !room.controller.my || room.controller.level < 6) return;
@@ -301,6 +248,40 @@ module.exports = {
                 const pos = new RoomPosition(room.memory.labAnchor.x + labStamp[i][0], room.memory.labAnchor.y + labStamp[i][1], room.name);
                 if (!pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType === STRUCTURE_LAB) && !pos.lookFor(LOOK_CONSTRUCTION_SITES).some(s => s.structureType === STRUCTURE_LAB)) {
                     room.createConstructionSite(pos, STRUCTURE_LAB);
+                }
+            }
+        }
+    },
+
+    planFactories: function(room) {
+        // Factories sind ab RCL 7 verfügbar
+        if (!room.controller || !room.controller.my || room.controller.level < 7) return;
+
+        const allowed = CONTROLLER_STRUCTURES[STRUCTURE_FACTORY][room.controller.level] || 0;
+        const built = room.find(FIND_MY_STRUCTURES, {filter: s => s.structureType === STRUCTURE_FACTORY}).length +
+                      room.find(FIND_CONSTRUCTION_SITES, {filter: s => s.structureType === STRUCTURE_FACTORY}).length;
+
+        if (built >= allowed) return;
+
+        // Fabriken sollten in der Nähe von Terminal/Storage stehen
+        const anchor = room.terminal || room.storage;
+        if (!anchor) return;
+
+        // Suche einen freien Platz in der Nähe des Ankers
+        for (let radius = 3; radius <= 10; radius++) {
+            for (let dx = -radius; dx <= radius; dx++) {
+                for (let dy = -radius; dy <= radius; dy++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
+
+                    const pos = new RoomPosition(anchor.pos.x + dx, anchor.pos.y + dy, room.name);
+                    if (pos.lookFor(LOOK_STRUCTURES).length === 0 && pos.lookFor(LOOK_CONSTRUCTION_SITES).length === 0) {
+                        if (Game.map.getRoomTerrain(room.name).get(pos.x, pos.y) !== TERRAIN_MASK_WALL) {
+                            if (room.createConstructionSite(pos, STRUCTURE_FACTORY) === OK) {
+                                console.log(`[Planner] Auto-placing Factory in ${room.name} at ${pos}`);
+                                return; // Nur eine Fabrik pro Durchlauf planen
+                            }
+                        }
+                    }
                 }
             }
         }

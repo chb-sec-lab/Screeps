@@ -6,7 +6,7 @@ Dieses Dokument beschreibt die skalierbare, objektorientierte "Boardroom"-Archit
 
 - **Boardroom:** Das Singleton, das über `Game.rooms` iteriert. Es vermeidet fest kodierte Namen und instanziiert für jeden eigenen Raum ein `Office`.
 - **Office:** Der Manager eines einzelnen Raums. Kapselt `RoomManager`, `RemoteManager` und `DefenceManager`.
-- **RoomManager:** Zuständig für Bau, Spawn-Warteschlangen und den **Janitor** (Wartung der Infrastruktur).
+- **RoomManager:** Ermittelt den Bedarf an Creeps und füllt eine lokale Anforderungs-Warteschlange. Ist auch für den **Janitor** (Wartung der Infrastruktur) zuständig. Die finale Spawn-Entscheidung trifft der `Boardroom`.
 - **RemoteManager:** Automatisiert Außengebiete. Platziert **Edge-Links** an den Raumgrenzen, um die Laufwege der Hauler-Pools dramatisch zu verkürzen.
 - **DefenceManager:** Schützt die Kolonie. Fordert gezielt `outpostDefender` an, sobald Feinde in Remote-Gebieten gesichtet werden.
 

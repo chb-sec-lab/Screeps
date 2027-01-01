@@ -85,20 +85,21 @@ module.exports = {
             }
         } else {
             // --- WITHDRAW ENERGY ---
-            // P1: Fullest Container (to keep miners working)
-            const containers = creep.room.find(FIND_STRUCTURES, { filter: s => s.id !== creep.memory.unreachableTargetId &&
-                s.structureType === STRUCTURE_CONTAINER && s.store[RESOURCE_ENERGY] > 200
-            });
             let target = null;
-            if (containers.length > 0) {
-                // Use Array.prototype.reduce for a concise and safe way to find the fullest container,
-                // avoiding potentially unreliable Lodash helpers in the Screeps runtime.
-                target = containers.reduce((fullest, c) => 
-                    (!fullest || c.store.getUsedCapacity(RESOURCE_ENERGY) > fullest.store.getUsedCapacity(RESOURCE_ENERGY)) ? c : fullest, 
-                null);
+
+            // P1: Dropped resources/ruins (cleanup, they decay and should be prioritized)
+            target = creep.pos.findClosestByRange(FIND_DROPPED_RESOURCES, { filter: r => r.id !== creep.memory.unreachableTargetId &&
+                r.resourceType === RESOURCE_ENERGY && r.amount > 100
+            });
+
+            // P2: Closest Container with a reasonable amount of energy
+            if (!target) {
+                target = creep.pos.findClosestByRange(FIND_STRUCTURES, { filter: s => s.id !== creep.memory.unreachableTargetId &&
+                    s.structureType === STRUCTURE_CONTAINER && s.store[RESOURCE_ENERGY] > 200
+                });
             }
 
-            // P2: Storage (if containers are low)
+            // P3: Storage (if containers are low and there's an urgent need)
             // FIX: Only withdraw from storage if there is an urgent need (Spawns, Extensions, Towers).
             // This prevents haulers from getting stuck in a loop when all sinks are full.
             // This is a direct implementation of the lesson from alert log 2026-02-17T00:30:00Z.
@@ -106,13 +107,6 @@ module.exports = {
                 if (hasUrgentSink(creep.room)) {
                     target = creep.room.storage;
                 }
-            }
-
-            // P3: Dropped resources/ruins (cleanup)
-            if (!target) {
-                target = creep.pos.findClosestByRange(FIND_DROPPED_RESOURCES, { filter: r => r.id !== creep.memory.unreachableTargetId &&
-                    r.resourceType === RESOURCE_ENERGY && r.amount > 100
-                });
             }
 
             if (target) {

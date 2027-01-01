@@ -1,12 +1,12 @@
 # SCOS - Screeps Colony Operating System
 
-[Hub](hub.html) | [Overview](overview.html) | [Manifest](manifest.md) | [Principles](principles.md) | [Architecture](architecture.html) | [Observations](observations.md) | [Alerts](alerts.md) | [Runbook](runbook.html)
+Hub | Overview | Manifest | Principles | Architecture | Runbook | Observations | Alerts
 
 ## Executive Summary
 
 SCOS is a production-oriented Screeps system focused on stability, observability, and scalable multi-room expansion.
 
-- Version: `9.0.0`
+- Version: `9.5.1`
 - Kernel: Modular Colony Architecture (MCA) with decentralized, per-room managers.
 - Status: `GCL 3` | Multi-RCL | Stable
 
@@ -21,6 +21,8 @@ The colony is managed by a dynamic registry. See `config.rooms.js` for details.
 ## Enforced Mission Quotas
 
 Static quotas are deprecated. The **Evolution Protocol** in each `RoomManager` now dynamically calculates creep needs based on Room Control Level (RCL) and infrastructure. See the System Manifest for details on the new scaling logic.
+
+The expander selects a recently scouted, safely reachable room from all mature bases and keeps the mission active until its first spawn is complete. See the System Manifest and Operational Runbook for selection rules and checks.
 
 ## Observability Model
 

@@ -39,5 +39,16 @@ module.exports = {
             }
         }
         return false; // Not fleeing
+    },
+
+    /**
+     * Checks scout intelligence to see if a room is flagged as dangerous.
+     * @param {string} roomName The name of the room to check.
+     * @returns {boolean} True if the room is considered dangerous.
+     */
+    isRoomDangerous: function(roomName) {
+        const rData = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[roomName] : null;
+        if (!rData) return false; // No intel, assume safe for now
+        return (rData.dangerUntil && Game.time < rData.dangerUntil) || (rData.hostileTowers > 0 && !rData.my);
     }
 };

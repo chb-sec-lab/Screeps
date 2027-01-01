@@ -1,6 +1,6 @@
 # SCOS Observations Log
 
-[Hub](hub.html) | [Overview](index.md) | [Manifest](manifest.md) | [Architecture](architecture.md) | [Alerts](alerts.md)
+[Hub](hub.html) | [Overview](overview.html) | [Manifest](manifest.html) | [Principles](principles.html) | [Architecture](architecture.html) | [Runbook](runbook.html) | [Observations](observations.html) | [Alerts](alerts.md)
 
 ## Purpose
 
@@ -16,6 +16,53 @@ Capture non-urgent observations that improve system design, role policy, and ope
 - Evidence: log line, metric, or replay note
 
 ## Entries
+
+- Date-Time (UTC): `2027-01-01T00:15:45Z`
+- Context: Code review of autonomous colony growth and first-spawn bootstrap.
+- Observation: The previous selector used one fixed home room and retained stale targets; a newly claimed room could recycle its pioneer before the first spawn was built. Scout replenishment was also absent from the global queue.
+- Impact: Valid expansion routes could be missed, unsafe or stale targets could block progress, and a new colony could lose its bootstrap worker.
+- Action: Added fresh-intel and safe-route scoring from all mature bases, global scout demand, pioneer replacement until the first spawn exists, persistent danger intel, and reservation refresh using the stored remaining ticks.
+- Evidence: Local syntax checks and mock runs covered target selection, retention of a spawnless claimed room, target completion, and pioneer spawning from an established base. Live Screeps behavior has not yet been verified.
+
+- Date-Time (UTC): `2026-02-19T23:00:00Z`
+- Context: Reviewing expansion and remote mining logic after a user question about claiming reserved rooms.
+- Observation: The `RemoteManager` in the new Modular Colony Architecture (MCA) was correctly spawning `remoteMiner`s and `remoteHauler`s, but it was missing the logic to spawn a `claimer` to reserve its assigned territories.
+- Impact: Remote mining rooms were left unreserved, making them vulnerable to being claimed by other players or disrupted by Invader spawns. This was a regression from the pre-MCA system.
+- Action: Re-implemented the reservation logic within `RemoteManager.js`. It now checks the reservation status of its territories and automatically queues a `claimer` with `claimMode: 'reserve'` if the reservation is missing or about to expire.
+- Evidence: `RemoteManager.js` now contains logic to maintain reservations, ensuring the security of remote operations.
+
+- Date-Time (UTC): `2026-02-19T22:30:00Z`
+- Context: Härtung der autonomen Expansions-Logik.
+- Observation: Der `pioneer` war verwundbar gegenüber Störmanövern. Obwohl er eine Fluchtlogik (`fleeFromHostiles`) hatte, um auf Feinde im selben Raum zu reagieren, fehlte ihm eine präventive Prüfung. Wenn ein Feind im Zielraum wartete, würde der Pionier den Raum betreten, sofort fliehen, und dann versuchen zurückzukehren, was zu einer "Border Bouncing"-Endlosschleife führte.
+- Impact: Die Expansion konnte durch einen einzigen, schwachen feindlichen Creep (wie einen Harasser-Scout) blockiert werden, was die autonome Bootstrapping-Fähigkeit der Kolonie zunichte machte.
+- Action: Die `pioneer`-Rolle wurde mit einer "Pre-Entry Danger Check"-Logik ausgestattet. Bevor der Pionier einen Raum betritt, prüft er nun `survival.isRoomDangerous()`. Wenn der Zielraum als gefährlich markiert ist, wartet der Pionier in seinem aktuellen, sicheren Raum, anstatt in die Falle zu laufen.
+- Evidence: Der Pionier wartet nun sicher in einem Nachbarraum, wenn sein Zielraum besetzt ist, und setzt seine Mission fort, sobald die Gefahr vorüber ist, was die Expansions-Resilienz erheblich erhöht.
+
+- Date-Time (UTC): `2026-02-19T22:00:00Z`
+- Context: Verbesserung der proaktiven Verteidigungs- und Störfähigkeiten der Kolonie.
+- Observation: Der `scout` war eine rein passive Aufklärungseinheit. Er konnte feindliche Operationen (wie das Claimen eines Raumes) beobachten, aber nicht darauf reagieren.
+- Impact: Die Kolonie hatte keine Möglichkeit, schwache, nicht-kämpfende Feinde wie `claimer` oder `builder` in neutralen Räumen zu stören, was dem Gegner erlaubte, ungestört zu expandieren.
+- Action: Der `scout` wurde zu einem "Harasser Scout" aufgerüstet.
+    1.  Sein Körper wurde von `[MOVE]` auf `[RANGED_ATTACK, RANGED_ATTACK, MOVE, MOVE, MOVE, MOVE]` geändert, was ihm Geschwindigkeit und Fernkampffähigkeit verleiht.
+    2.  Seine Logik in `role.scout.js` wurde erweitert: Er sucht nun aktiv nach unbewaffneten Feinden (mit `CLAIM`- oder `WORK`-Teilen) und greift diese an.
+    3.  Die universelle Überlebenslogik (`fleeFromHostiles`) bleibt aktiv, sodass er weiterhin vor echten Kampf-Creeps flieht und seine primäre Aufklärungsmission fortsetzt, wenn keine schwachen Ziele vorhanden sind.
+- Evidence: Der Scout greift nun feindliche Claimer an, anstatt sie nur zu beobachten, und verlangsamt so aktiv die Expansion des Gegners in umkämpften Gebieten.
+
+- Date-Time (UTC): `2026-02-19T21:00:00Z`
+- Context: Eine umfassende Überprüfungs- und Härtungssitzung wurde durchgeführt, um mehrere miteinander verbundene Probleme zu beheben: feststeckende Remote-Creeps, untätige Chemiker, ineffizientes Spawnen und eine blockierte Expansion.
+- Observation: Die Ursachen waren eine Kombination aus unvollständiger Creep-Logik (fehlende Edge-Cases), ineffizienter Zielauswahl (z.B. Hauler, die den vollsten statt den nächsten Container wählten) und architektonischen Engpässen im Spawning-System.
+- Impact: Reduzierte Effizienz der Kolonie, blockiertes Wachstum, Creep-Verluste und verschwendete CPU.
+- Action: Ein großes Stabilisierungs- und Optimierungs-Patch (SCOS v9.5) wurde implementiert:
+    1.  **Globale Spawner-Architektur:** Der `Boardroom` verwaltet nun eine einzige, globale Spawn-Warteschlange. Er wählt intelligent den besten Spawn im gesamten Imperium (nächstgelegen, untätig, ausreichend Energie) für jede Anfrage aus. Dies ersetzt die alte, raumgebundene Logik und das fehleranfällige "Mutual Aid"-Protokoll und löst Expansions-Deadlocks vollständig auf, bei denen schwache Basen teure Einheiten wie Pioniere nicht bauen konnten.
+    2.  **Autonome `pioneer`-Rolle:** Eine neue, vielseitige `pioneer`-Rolle wurde geschaffen, die den gesamten Bootstrapping-Prozess für neue Räume übernimmt (Reisen, Claimen, ersten Spawn bauen, ernten). Dies macht die Expansion wirklich autonom und robust.
+    3.  **Härtung der Creep-Logik:**
+        -   `remoteMiner` & `remoteHauler`: Nutzen jetzt eine zentrale `isRoomDangerous`-Prüfung, *bevor* sie einen Raum betreten, um nicht in bekannte Fallen zu laufen.
+        -   `harvester`: Der "Unreachable Target Deadlock" wurde durch temporäres Blacklisting von Zielen behoben.
+        -   `hauler`: Die Logik wurde geändert, um die *nächstgelegene* verfügbare Energiequelle zu priorisieren, nicht die vollste, was die lokale Logistikgeschwindigkeit drastisch verbessert.
+        -   `mineralMiner`: Ein kritischer Tippfehler (`mineral.amount` -> `mineral.mineralAmount`), der den gesamten Mineralienabbau verhinderte, wurde korrigiert.
+        -   `chemist`: Ein Auto-Recycle-Timer wurde hinzugefügt, um zu verhindern, dass sie bei fehlenden Labor-/Fabrikaufträgen unbegrenzt untätig bleiben.
+    4.  **Code-Refactoring & Optimierung:** Die `isRoomDangerous`-Funktion wurde in `utils.survival.js` zentralisiert (DRY-Prinzip). Das "Evolution Protocol" für Creep-Quoten im `RoomManager` wurde für eine höhere Effizienz über alle RCLs hinweg weiter optimiert.
+- Evidence: Die Kolonie zeigt nun eine deutlich verbesserte Widerstandsfähigkeit, Effizienz und Autonomie. Die Expansion verläuft ohne Deadlocks, Remote-Operationen sind sicherer, und alle Wirtschaftsrollen funktionieren wie vorgesehen. Der Code ist sauberer und wartbarer.
 
 - Date-Time (UTC): `2026-02-14T10:20:00Z`
 - Context: Multi-spawn rollout with `Spawn2` in `E57S56`

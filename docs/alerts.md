@@ -1,6 +1,6 @@
 # SCOS Alerts Log
 
-[Hub](hub.html) | [Overview](index.md) | [Manifest](manifest.md) | [Architecture](architecture.md) | [Observations](observations.md)
+Hub | Overview | Manifest | Principles | Architecture | Runbook | Observations | Alerts
 
 ## Purpose
 

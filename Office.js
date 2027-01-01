@@ -16,15 +16,15 @@ class Office {
 
     run() {
         // 1. Den Bedarf für diesen Tick ermitteln und die Spawn-Queue füllen.
-        // Die Office-Klasse orchestriert hier, damit alle Manager ihre Anfragen einreichen können,
-        // bevor die Queue verarbeitet wird.
         this.roomManager.evaluateNeeds(); // Füllt die Queue mit lokalen Anfragen
         this.remoteManager.run(this.roomManager);
         const alerts = this.defenceManager.run(this.roomManager);
 
-        // 2. Die Spawns anweisen, die jetzt volle Queue abzuarbeiten.
-        this.roomManager.processSpawnQueue();
-        return alerts;
+        // 2. Die Queue und Alerts an den Boardroom zurückgeben, der die globale Spawn-Logik übernimmt.
+        return {
+            alerts: alerts,
+            queue: this.roomManager.spawnQueue
+        };
     }
 }
 

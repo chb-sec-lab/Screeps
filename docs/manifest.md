@@ -1,6 +1,6 @@
 # System Manifest
 
-Hub | Overview | Principles | Architecture | Observations | Alerts | Runbook
+[Hub](hub.html) | [Overview](overview.html) | [Manifest](manifest.html) | [Principles](principles.html) | [Architecture](architecture.html) | [Runbook](runbook.html) | [Observations](observations.md) | [Alerts](alerts.md)
 
 ## Purpose
 
@@ -30,6 +30,7 @@ Gesteuert durch die `registry` in `config.rooms.js`:
 - `upgrader`, `claimer`: `memory.targetRoom`
 - `remoteMiner`, `remoteHauler`: `memory.targetRoom`, `memory.homeRoom`
 - `mineralMiner`, `chemist`: `memory.workRoom` (automatisch Räumen mit Extraktoren zugewiesen)
+- `pioneer`: `memory.targetRoom` (Claims room, builds first spawn, then recycles)
 - Rollenmodule bleiben generisch und raumunabhängig.
 
 ## Erzwingung von Quoten (Evolution Protocol)
@@ -44,6 +45,14 @@ Das System verwendet das **Evolution Protocol**, eine im `RoomManager` implement
 - **Fact-Based Scaling:** Harvester-Quoten skalieren bei RCL 3+ dynamisch von 2 auf 1 pro Quelle herunter, da ein einzelner großer Harvester die Regenerationsrate der Quelle von 10 Energie/Tick perfekt auslastet.
 
 Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` fordert die benötigten `remoteMiner` und `remoteHauler` automatisch an. Verteidiger (`defender`) werden vom `DefenceManager` bei Bedarf mit hoher Priorität in die Spawn-Warteschlange geschoben.
+
+## Expansionsrichtlinie
+
+- Alle 1000 Ticks wählt `utils.expansion.js` bei freiem GCL einen Raum aus höchstens vier sicheren Raumübergängen Entfernung zu einer Basis mit Spawn und mindestens 900 Energie Kapazität.
+- Kandidaten brauchen höchstens 20000 Ticks alte Scout-Daten und mindestens eine Quelle. Fremder Besitz oder fremde Reservierung, bekannte Feinde und Türme, aktive Gefahrenmarkierung, Blacklist und konfigurierte Remote-Räume schließen ein Ziel aus.
+- Die Bewertung bevorzugt zwei Quellen, bisher fehlende Mineraltypen, kurze sichere Wege und Einträge in `Memory.empire.wishlist`. Ein gültiges laufendes Ziel bleibt erhalten.
+- `Boardroom` hält einen Scout nach der globalen Quote vor und fordert für das Ziel einen `pioneer` an. Nach dem Claim bleibt das Ziel aktiv, bis der erste Spawn gebaut ist. Ein fehlender Pionier wird ersetzt; erst danach kann ein neues Ziel gewählt werden.
+- `Memory.inventory.rooms` speichert Besitzer, Reservierung, Restdauer und Gefahrenmarkierung. Remote-Reservierungen werden bei eigener Reservierung unter 1000 Restticks erneuert.
 
 ## Verteidigungs- und Wartungsrichtlinie
 

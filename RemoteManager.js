@@ -21,23 +21,10 @@ class RemoteManager {
 
     manageTerritory(territoryName, roomManager) {
         const config = Memory.remoteRooms[territoryName];
+        const inv = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[territoryName] : null;
 
-        // Zähle lebende Creeps UND die, die bereits in der Warteschlange sind, um Überproduktion zu vermeiden
-        const count = (role) => {
-            const live = _.filter(Game.creeps, c => 
-                c.memory.role === role && 
-                c.memory.targetRoom === territoryName && 
-                !c.memory.recycle
-            ).length;
-            const queued = roomManager.spawnQueue.filter(q => 
-                q.role === role && 
-                q.memory.targetRoom === territoryName
-            ).length;
-            return live + queued;
-        };
-
-        const currentMiners = count('remoteMiner');
-        const currentHaulers = count('remoteHauler');
+        const currentMiners = this.countCreeps('remoteMiner', territoryName, roomManager);
+        const currentHaulers = this.countCreeps('remoteHauler', territoryName, roomManager);
         
         if (currentMiners < (config.miners || 0)) {
             console.log(`[RemoteManager] Requesting Miner for ${territoryName}`);
@@ -46,6 +33,24 @@ class RemoteManager {
         if (currentHaulers < (config.haulers || 0)) {
             console.log(`[RemoteManager] Requesting Hauler for ${territoryName}`);
             roomManager.queueSpawn('remoteHauler', { targetRoom: territoryName, homeRoom: this.officeName }, 45);
+        }
+
+        // --- RESERVATION LOGIC ---
+        // Ensure remote rooms are reserved to prevent them from being claimed by others.
+        if (inv && Game.rooms[territoryName]) {
+            const mySpawn = Object.values(Game.spawns)[0];
+            if (!mySpawn) return;
+            const myUsername = mySpawn.owner.username;
+            const needsReservation = !inv.reservation || (inv.reservation === myUsername && inv.reservationTicks < 1000);
+            const notOwnedByOther = !inv.owner && (!inv.reservation || inv.reservation === myUsername);
+
+            if (needsReservation && notOwnedByOther) {
+                const claimerCount = this.countCreeps('claimer', territoryName, roomManager);
+                if (claimerCount < 1) {
+                    console.log(`[RemoteManager] Requesting Claimer to reserve ${territoryName}`);
+                    roomManager.queueSpawn('claimer', { targetRoom: territoryName, homeRoom: this.officeName, claimMode: 'reserve' }, 35);
+                }
+            }
         }
     }
 
@@ -92,6 +97,20 @@ class RemoteManager {
                 }
             }
         }
+    }
+
+    countCreeps(role, territoryName, roomManager) {
+        // Zähle lebende Creeps UND die, die bereits in der Warteschlange sind, um Überproduktion zu vermeiden
+        const live = _.filter(Game.creeps, c =>
+            c.memory.role === role &&
+            c.memory.targetRoom === territoryName &&
+            !c.memory.recycle
+        ).length;
+        const queued = roomManager.spawnQueue.filter(q =>
+            q.role === role &&
+            q.memory.targetRoom === territoryName
+        ).length;
+        return live + queued;
     }
 }
 
