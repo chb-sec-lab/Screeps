@@ -125,13 +125,32 @@ global.spawnExitStatus = function(spawnName) {
                 free: !wall && structures.length === 0 && sites.length === 0 && creeps.length === 0 });
         }
     }
+    const repairOptions = exits.filter(exit => !exit.wall &&
+        exit.structures.length === 1 && exit.sites.length === 0).map(exit => {
+        let outwardOpen = 0;
+        for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+                const x = exit.x + dx, y = exit.y + dy;
+                if (x < 0 || x > 49 || y < 0 || y > 49 ||
+                    Math.max(Math.abs(x - spawn.pos.x), Math.abs(y - spawn.pos.y)) <= 1 ||
+                    terrain.get(x, y) === TERRAIN_MASK_WALL) continue;
+                if (spawn.room.lookForAt(LOOK_STRUCTURES, x, y).some(s =>
+                    OBSTACLE_OBJECT_TYPES.includes(s.structureType)) ||
+                    spawn.room.lookForAt(LOOK_CONSTRUCTION_SITES, x, y).some(s =>
+                        OBSTACLE_OBJECT_TYPES.includes(s.structureType))) continue;
+                outwardOpen++;
+            }
+        }
+        return { x: exit.x, y: exit.y, structure: exit.structures[0], outwardOpen };
+    }).sort((a, b) => Number(b.structure.type === STRUCTURE_EXTENSION) -
+        Number(a.structure.type === STRUCTURE_EXTENSION) || b.outwardOpen - a.outwardOpen);
     return JSON.stringify({ spawn: spawnName, room: spawn.room.name,
         x: spawn.pos.x, y: spawn.pos.y,
         spawning: spawn.spawning ? { name: spawn.spawning.name,
             remaining: spawn.spawning.remainingTime } : null,
         permanentOpen: exits.filter(exit => !exit.wall &&
             exit.structures.length === 0 && exit.sites.length === 0).length,
-        freeNow: exits.filter(exit => exit.free).length, exits });
+        freeNow: exits.filter(exit => exit.free).length, exits, repairOptions });
 };
 
 global.bootstrapStatus = function(roomName) {
@@ -326,13 +345,24 @@ global.infrastructureStatus = function(roomName) {
     return JSON.stringify(reports);
 };
 
-module.exports.loop = function () {
-    // --- CPU CIRCUIT BREAKER ---
-    // Verhindert den finalen Absturz: Überspringt Ticks, wenn das Bucket leerläuft!
-    if (Game.cpu.bucket < 50) {
-        console.log(`⚠️ CRITICAL CPU BUCKET (${Game.cpu.bucket}). Skipping tick to recover.`);
-        return; 
+function shouldSkipForCpu() {
+    // Hysteresis prevents a full tick at 50 from draining the bucket again.
+    if (Game.cpu.bucket < 50) Memory.scosCriticalCpuRecovery = true;
+    if (!Memory.scosCriticalCpuRecovery) return false;
+    if (Game.cpu.bucket >= 300) {
+        delete Memory.scosCriticalCpuRecovery;
+        return false;
     }
+    if (Game.time % 20 === 0) {
+        console.log(`⚠️ CRITICAL CPU BUCKET (${Game.cpu.bucket}). Pausing until 300.`);
+    }
+    return true;
+}
+
+module.exports.shouldSkipForCpu = shouldSkipForCpu;
+
+module.exports.loop = function () {
+    if (shouldSkipForCpu()) return;
 
     // --- AUTO-EXPANSION TARGET OVERRIDE ---
     if (Memory.empire && Memory.empire.targetRoom) {

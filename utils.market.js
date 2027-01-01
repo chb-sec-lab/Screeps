@@ -4,6 +4,10 @@
  */
 const logger = require('utils.logger');
 
+function terminalConnected(from, to) {
+    return !!to && Game.map.hasTerminalConnection(from, to);
+}
+
 module.exports = {
     run: function() {
         // Nur alle 100 Ticks ausführen, um CPU zu sparen (Marktdaten abfragen ist teuer)
@@ -35,6 +39,7 @@ module.exports = {
             if (totalEnergy > ENERGY_SURPLUS_THRESHOLD && terminalEnergy > INTERNAL_BATCH_SIZE * 1.5) {
                 const starvingRoom = Object.values(Game.rooms).find(r => 
                     r.controller && r.controller.my && r.terminal && r.name !== roomName &&
+                    terminalConnected(roomName, r.name) &&
                     ((r.storage ? r.storage.store[RESOURCE_ENERGY] : 0) + r.terminal.store[RESOURCE_ENERGY]) < ENERGY_BUY_THRESHOLD
                 );
 
@@ -57,6 +62,7 @@ module.exports = {
                 if (terminal.store[res] > 6000) { // Wir haben reichlich davon
                     const needyRoom = Object.values(Game.rooms).find(r => 
                         r.controller && r.controller.my && r.terminal && r.name !== roomName &&
+                        terminalConnected(roomName, r.name) &&
                         ((r.terminal.store[res] || 0) + (r.storage ? (r.storage.store[res] || 0) : 0)) < 2000
                     );
                     
@@ -78,7 +84,9 @@ module.exports = {
             // --- 1. AUTO-BUY: Energie vom Markt einkaufen bei Notstand ---
             if (totalEnergy < ENERGY_BUY_THRESHOLD && terminalEnergy > 2000 && Game.market.credits > MIN_CREDITS) {
                 const orders = Game.market.getAllOrders({type: ORDER_SELL, resourceType: RESOURCE_ENERGY});
-                const validOrders = orders.filter(o => o.amount > 0 && o.price <= MAX_ENERGY_PRICE).sort((a, b) => a.price - b.price);
+                const validOrders = orders.filter(o => o.amount > 0 &&
+                    o.price <= MAX_ENERGY_PRICE && terminalConnected(roomName, o.roomName))
+                    .sort((a, b) => a.price - b.price);
 
                 if (validOrders.length > 0) {
                     const bestOrder = validOrders[0];
@@ -118,7 +126,7 @@ module.exports = {
                 // Filtere gültige Orders und sortiere nach höchstem Preis
                 const validOrders = orders.filter(o => 
                     o.amount > 0 && 
-                    o.price >= MIN_MINERAL_PRICE
+                    o.price >= MIN_MINERAL_PRICE && terminalConnected(roomName, o.roomName)
                 ).sort((a, b) => b.price - a.price);
 
                 if (validOrders.length === 0) continue;
