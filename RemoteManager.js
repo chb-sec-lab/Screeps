@@ -14,8 +14,12 @@ class RemoteManager {
         const territories = Object.keys(Memory.remoteRooms).filter(r => Memory.remoteRooms[r].base === this.officeName);
 
         territories.forEach(territory => {
+            // A former outpost that has become a colony uses its own economy.
+            if (Game.rooms[territory] && Game.rooms[territory].controller &&
+                Game.rooms[territory].controller.my) return;
             this.manageTerritory(territory, roomManager);
-            this.planInfrastructure(territory);
+            // Edge-link placement searches a path; it need not run every tick.
+            if (Game.cpu.bucket >= 2000 && Game.time % 200 === 0) this.planInfrastructure(territory);
         });
     }
 

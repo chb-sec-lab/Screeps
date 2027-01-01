@@ -75,6 +75,20 @@ module.exports = {
             creep.moveTo(new RoomPosition(25, 25, creep.room.name));
             return;
         }
+        if (Game.cpu.bucket < 2000) return;
+
+        // Survey preferred expansion rooms before resuming the frontier walk.
+        const preferred = (rooms.PREFERRED_EXPANSION_ROOMS || []).find(name => {
+            const data = Memory.inventory && Memory.inventory.rooms && Memory.inventory.rooms[name];
+            return (!data || Game.time - data.lastUpdated > 5000) &&
+                !(rooms.BLACKLIST || []).includes(name) &&
+                !(data && data.dangerUntil > Game.time);
+        });
+        if (preferred && creep.room.name !== preferred) {
+            creep.memory.targetRoom = preferred;
+            creep.moveTo(new RoomPosition(25, 25, preferred), { reusePath: 50 });
+            return;
+        }
 
         // --- 1.5. SIGN CONTROLLER ---
         // Wir signieren nur neutrale oder unsere eigenen Controller, um nicht in Feindmauern festzustecken

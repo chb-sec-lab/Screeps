@@ -121,7 +121,19 @@ module.exports = {
                 return;
             }
 
-            // 1) VITAL INFRASTRUCTURE: Extensions (Needed to spawn defenders/bigger creeps)
+            // 1) First tower at RCL 3: defend a young colony before optional sites.
+            if (creep.room.controller && creep.room.controller.level >= 3 &&
+                creep.room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_TOWER }).length === 0) {
+                const firstTower = creep.pos.findClosestByRange(FIND_CONSTRUCTION_SITES, {
+                    filter: s => s.structureType === STRUCTURE_TOWER && s.id !== creep.memory.unreachableTargetId
+                });
+                if (firstTower) {
+                    if (creep.build(firstTower) === ERR_NOT_IN_RANGE) creep.moveTo(firstTower, { reusePath: 5 });
+                    return;
+                }
+            }
+
+            // 2) VITAL INFRASTRUCTURE: Extensions (Needed to spawn defenders/bigger creeps)
             // Pulled above Rampart floor so builders don't get trapped upgrading ramparts while the colony starves for capacity.
             const extSite = creep.pos.findClosestByRange(FIND_CONSTRUCTION_SITES, {
                 filter: s => s.structureType === STRUCTURE_EXTENSION && s.id !== creep.memory.unreachableTargetId

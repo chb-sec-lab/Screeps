@@ -53,6 +53,8 @@ function getStatus() {
     } else if (target) {
         stage = pioneers.some(p => p.state === 'claim') ? 'claim' :
             pioneers.length ? 'travel' : 'waitingPioneer';
+    } else if (Game.cpu.bucket < 2000) {
+        stage = 'cpuRecovery';
     } else if (owned >= Game.gcl.level) {
         stage = 'gclFull';
     } else {
@@ -70,6 +72,8 @@ module.exports = {
     getStatus,
     run() {
         if (Game.time % 1000 !== 0) return;
+        // Candidate route searches and a new claim can wait while ticks are failing.
+        if (Game.cpu.bucket < 2000) return;
         if (!Memory.empire) Memory.empire = {};
         const intel = Memory.inventory && Memory.inventory.rooms;
         if (!intel) return;
@@ -78,7 +82,8 @@ module.exports = {
         const bases = owned.filter(room => room.find(FIND_MY_SPAWNS).length > 0 &&
             room.energyCapacityAvailable >= 900);
         const myUsername = owned[0] && owned[0].controller.owner.username;
-        const wishlist = Array.isArray(Memory.empire.wishlist) ? Memory.empire.wishlist : [];
+        const wishlist = [...(rooms.PREFERRED_EXPANSION_ROOMS || []),
+            ...(Array.isArray(Memory.empire.wishlist) ? Memory.empire.wishlist : [])];
         const minerals = new Set(owned.map(room => intel[room.name] && intel[room.name].mineralType).filter(Boolean));
         const routeCache = {};
         const candidates = [];

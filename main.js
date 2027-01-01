@@ -184,8 +184,10 @@ module.exports.loop = function () {
 
     // Observer vision arrives one tick later and must be captured before the
     // periodic inventory scan can skip this tick.
-    for (const room of Object.values(Game.rooms)) {
-        if (room.controller && room.controller.my) observerLogic.run(room);
+    if (Game.cpu.bucket >= 2000) {
+        for (const room of Object.values(Game.rooms)) {
+            if (room.controller && room.controller.my) observerLogic.run(room);
+        }
     }
 
     // --- INVENTORY SCAN ---
@@ -249,12 +251,22 @@ module.exports.loop = function () {
             utils.handleRecycle(creep); // Ruft die globale Recycling-Logik auf
             continue;
         }
-        if (creep.room) creep.room.visual.text(creep.memory.role, creep.pos.x, creep.pos.y + 0.4, { font: 0.3, color: '#a2b9d1', opacity: 0.8 });
+        if (Game.cpu.bucket < 2000 &&
+            (['scout', 'mineralMiner', 'chemist', 'repairer', 'janitor', 'scavenger'].includes(creep.memory.role) ||
+                (creep.memory.role === 'builder' && Game.rooms[creep.memory.workRoom] &&
+                    Game.rooms[creep.memory.workRoom].controller &&
+                    Game.rooms[creep.memory.workRoom].controller.level >= 4) ||
+                (creep.memory.role === 'upgrader' && creep.room.controller &&
+                    creep.room.controller.my && creep.room.controller.level === 8))) continue;
+        if (Game.cpu.bucket >= 2000 && creep.room) creep.room.visual.text(creep.memory.role, creep.pos.x, creep.pos.y + 0.4, { font: 0.3, color: '#a2b9d1', opacity: 0.8 });
         utils.runCreep(creep);
     }
-    const mcaData = myBoardroom.getHUDData();
+    const reportTick = Game.time % 20 === 0;
+    const auditTick = Game.time % TACTICAL_AUDIT_INTERVAL === 0 ||
+        Game.time % STRATEGIC_AUDIT_INTERVAL === 0;
+    const mcaData = reportTick || auditTick ? myBoardroom.getHUDData() : null;
 
-    logger.report({
+    if (reportTick) logger.report({
         recycling: recyclingCount,
         cpu: Game.cpu.getUsed(),
         cpuLimit: Game.cpu.limit,
@@ -263,9 +275,9 @@ module.exports.loop = function () {
         earned: Memory.market ? Memory.market.earned : 0,
         pop: Object.keys(Game.creeps).length,
         cap: 60, // Temporärer Fallback (Hard Pop Cap)
-        queue: mcaData.queue, 
+        queue: mcaData.queue,
         deadlocks: mcaData.deadlocks,
-        rooms: mcaData.rooms, 
+        rooms: mcaData.rooms,
         defense: mcaData.defense,
         expansion: Game.time % 20 === 0 ? expander.getStatus() : null,
         powerSpawns: Game.time % 20 === 0 ? Object.values(Game.rooms)
@@ -277,7 +289,7 @@ module.exports.loop = function () {
     // --- PASS 5: AUDIT SNAPSHOTS (Tactical + Strategic) ---
     // Rekonstruiere roomThreats für die Audit-Funktion aus den MCA-Daten
     const roomThreats = {};
-    if (mcaData.defense && mcaData.defense.alerts) {
+    if (mcaData && mcaData.defense && mcaData.defense.alerts) {
         mcaData.defense.alerts.forEach(alert => {
             roomThreats[alert.room] = alert.threat;
         });
@@ -363,11 +375,11 @@ module.exports.loop = function () {
     }
 
     // --- PASS 7: MARKET (Auto-Sell) ---
-    market.run();
+    if (Game.cpu.bucket >= 2000) market.run();
 
     // --- PASS 8: AUTOMATED BASE PLANNING ---
     // Alle 1001 Ticks prüfen. Verhindert CPU-Spikes und Kollisionen mit anderen Events.
-    if (Game.time % 1001 === 0) {
+    if (Game.cpu.bucket >= 2000 && Game.time % 1001 === 0) {
         Object.values(Game.rooms)
             .filter(r => r.controller && r.controller.my)
             .forEach(r => planner.run(r));

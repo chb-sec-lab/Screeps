@@ -19,6 +19,9 @@ module.exports = {
     // Toggle this to true to spawn the army and attack.
     WAR_MODE: false,
 
+    // Scout and rank this room first; normal claim safety and GCL gates still apply.
+    PREFERRED_EXPANSION_ROOMS: ['W9N8'],
+
     // --- THE CONTROL ROOM (Topology Registry) ---
     // Zentrale Architektur für volle Automatisierung.
     // Konfiguriere hier manuelle Overrides (z.B. 'harvesters: 4'), die das Evolution Protocol (KI) überschreiben!

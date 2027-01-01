@@ -17,15 +17,19 @@ class DefenceManager {
 
     checkLocalDefence(roomManager) {
         const room = Game.rooms[this.officeName];
-        if (!room) return;
+        if (!room) return [];
         const hostiles = room.find(FIND_HOSTILE_CREEPS, {
-            filter: c => !roomsConfig.ALLIES.includes(c.owner.username) && c.body.some(p => p.type === ATTACK || p.type === RANGED_ATTACK)
+            filter: c => !(roomsConfig.ALLIES || []).includes(c.owner.username)
         });
         if (hostiles.length > 0) {
             console.log(`🚨 [DefenceManager] ALERT in Office ${this.officeName}!`);
             const towers = room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_TOWER });
-            if (towers.length === 0 || hostiles.length > towers.length) {
-                 const currentDefenders = _.filter(Game.creeps, c => c.memory.role === 'defender' && c.memory.targetRoom === this.officeName).length;
+            const combatants = hostiles.filter(c => c.body.some(p => p.hits > 0 &&
+                (p.type === ATTACK || p.type === RANGED_ATTACK || p.type === HEAL || p.type === CLAIM)));
+            const armedTowers = towers.filter(t => t.store[RESOURCE_ENERGY] >= 10);
+            if (armedTowers.length === 0 || combatants.length > armedTowers.length) {
+                 const currentDefenders = _.filter(Game.creeps, c => c.memory.role === 'defender' && c.memory.targetRoom === this.officeName && !c.memory.recycle).length +
+                     roomManager.spawnQueue.filter(q => q.role === 'defender' && q.memory.targetRoom === this.officeName).length;
                  if (currentDefenders < 1) {
                      roomManager.queueSpawn('defender', { targetRoom: this.officeName, homeRoom: this.officeName }, 15);
                  }

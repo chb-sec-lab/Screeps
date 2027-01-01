@@ -77,6 +77,13 @@ class Boardroom {
 
         // --- GLOBAL SPAWNER LOGIC ---
         // Verarbeitet die gesammelten Anfragen und wählt den besten Spawn im ganzen Imperium.
+        if (Game.cpu.bucket < 2000) {
+            const essential = new Set(['harvester', 'hauler', 'pioneer', 'defender', 'builder']);
+            globalSpawnQueue = globalSpawnQueue.filter(req => essential.has(req.role) &&
+                (req.role !== 'builder' || Game.rooms[req.memory.workRoom] &&
+                    Game.rooms[req.memory.workRoom].controller &&
+                    Game.rooms[req.memory.workRoom].controller.level < 4));
+        }
         this.processGlobalSpawnQueue(globalSpawnQueue);
     }
 

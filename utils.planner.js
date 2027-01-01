@@ -317,7 +317,7 @@ module.exports = {
         // Dynamische Liste aller Kern-Strukturen, die in das Schachbrett-Muster passen.
         // ACHTUNG: STRUCTURE_LINK und STRUCTURE_LAB wurden entfernt! Sie erfordern eigene Platzierungs-Logik.
         const coreStructures = [
-            STRUCTURE_SPAWN, STRUCTURE_EXTENSION, STRUCTURE_TOWER, STRUCTURE_STORAGE,
+            STRUCTURE_SPAWN, STRUCTURE_TOWER, STRUCTURE_EXTENSION, STRUCTURE_STORAGE,
             STRUCTURE_TERMINAL, STRUCTURE_OBSERVER,
             STRUCTURE_NUKER, STRUCTURE_POWER_SPAWN, STRUCTURE_FACTORY
         ];

@@ -52,7 +52,8 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 
 - Alle 1000 Ticks wählt `utils.expansion.js` bei freiem GCL einen Raum aus höchstens vier sicheren Raumübergängen Entfernung zu einer Basis mit Spawn und mindestens 900 Energie Kapazität.
 - Kandidaten brauchen höchstens 20000 Ticks alte Scout-Daten und mindestens eine Quelle. Fremder Besitz oder fremde Reservierung, bekannte Feinde und Türme, aktive Gefahrenmarkierung, Blacklist und konfigurierte Remote-Räume schließen ein Ziel aus.
-- Die Bewertung bevorzugt zwei Quellen, bisher fehlende Mineraltypen, kurze sichere Wege und Einträge in `Memory.empire.wishlist`. Ein gültiges laufendes Ziel bleibt erhalten.
+- Die Bewertung bevorzugt zwei Quellen, bisher fehlende Mineraltypen, kurze sichere Wege und Einträge in `Memory.empire.wishlist` oder `config.rooms.PREFERRED_EXPANSION_ROOMS`. `W9N8` ist derzeit als bevorzugtes Ziel konfiguriert; der Scout untersucht es bei veralteten Daten zuerst. Ein gültiges laufendes Ziel bleibt erhalten, sodass `W9N7` zunächst seinen ersten Spawn fertigstellt.
+- Unter 2000 CPU-Bucket pausieren Kandidatenberechnung, neue Claims und gezielte Scout-Erkundung. Die bestehende Bootstrap-Mission läuft weiter; das HUD meldet ohne laufendes Ziel `cpuRecovery`. Der normale Expansionslauf beginnt wieder beim nächsten 1000-Tick-Termin nach der Erholung.
 - `Boardroom` hält einen Scout nach der globalen Quote vor und fordert für das Ziel einen `pioneer` an. Nach dem Claim bleibt das Ziel aktiv, bis der erste Spawn gebaut ist. Ein fehlender Pionier wird ersetzt; erst danach kann ein neues Ziel gewählt werden.
 - `Memory.inventory.rooms` speichert Besitzer, Reservierung, Restdauer und Gefahrenmarkierung. Remote-Reservierungen werden bei eigener Reservierung unter 1000 Restticks erneuert.
 - Die Aufklärung speichert zusätzlich aktuelle feindliche Creeps, aktive Kampf-Creeps, ihre Besitzer und Invader Cores. `threatLastSeen` und `dangerUntil` bleiben nach Abzug der Gegner erhalten; aktuelle Beobachtung und Nachwirkzeit sind getrennte Signale.
@@ -77,6 +78,8 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 ## Verteidigungs- und Wartungsrichtlinie
 
 - Verteidiger werden bei Bedarf gespawnt, wenn Feinde in `CORE`- oder `REMOTE`-Räumen entdeckt werden.
+- In eigenen Räumen lösen auch unbewaffnete Eindringlinge bei fehlendem oder leerem Tower einen Defender aus. Ein bewaffneter Tower bekämpft alle nicht verbündeten Feinde; gegen überzählige Kampf-, Heil- oder Claim-Einheiten wird ebenfalls ein Defender angefordert. Der erste Tower wird ab RCL 3 vor weiteren Extensions gebaut, nachdem der erste Spawn steht.
+- Bei weniger als 2000 CPU-Bucket werden Scouts, Chemists, Mineral Miner, Repairer, Janitors, Scavengers sowie Builder in etablierten Räumen und Upgrader in RCL-8-Räumen vorübergehend nicht ausgeführt. Neue Spawn-Aufträge beschränken sich dann auf Kernlogistik, Pioniere, Defender und Builder für junge Räume. Markt, Observer, Bauplanung und optionale Link-Planung warten. Das ist eine Notfallregel; tatsächliche CPU-Erholung muss im Spiel geprüft werden.
 - **Diplomatie:** `ALLIES` in `config.rooms.js` filtert bekannte Spieler in den jeweiligen Verteidigungs- und Scout-Regeln. Die Liste steuert keine Rampart-Durchgangsrechte.
 - **Notfall-Wiederherstellung:** Builder priorisieren Baustellen für `STRUCTURE_SPAWN` bedingungslos über alle Reparaturen, um eine Wiederherstellung nach einem Wipe zu garantieren.
 - **Smart-Bunker:** Ramparts werden nur direkt über kritischen Strukturen (Spawns, Towers, Storage, Terminals) gebaut. Türme priorisieren die schwächste Rampe bis zu `50k` Trefferpunkten.

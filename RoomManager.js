@@ -19,7 +19,7 @@ class RoomManager {
         
         this.evaluateEconomyAndCull();
         this.runJanitor();
-        this.planCoreLinks();
+        if (Game.cpu.bucket >= 2000 && Game.time % 200 === 0) this.planCoreLinks();
     }
 
     evaluateEconomyAndCull() {

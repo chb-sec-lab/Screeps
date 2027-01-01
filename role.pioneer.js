@@ -135,7 +135,8 @@ module.exports = {
                 if (source && creep.harvest(source) === ERR_NOT_IN_RANGE) {
                     creep.moveTo(source, { visualizePathStyle: { stroke: '#ffaa00' } });
                 } else if (!source) {
-                    creep.say('No Src');
+                    if (creep.store[RESOURCE_ENERGY] > 0) creep.memory.state = 'buildSpawn';
+                    else creep.say('No Src');
                 }
                 break;
 

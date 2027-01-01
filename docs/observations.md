@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T01:46:59Z`
+- Context: User requested `W9N8` as the next defended colony and supplied shard1 logs through tick `75898840`.
+- Observation: The logs show `W9N7` owned at RCL 2 with one Spawn site and one Pioneer, GCL 5/6, CPU 21.8–35.3 against a limit of 20, and a bucket as low as 7 with skipped ticks. `Memory.inventory.rooms['W9N8']` was printed as `[object Object]`, so its owner, sources, threats and route are unknown. Code review found per-tick remote Edge-Link path planning and continued remote staffing of a now-owned former outpost (`W9N6`). Local Defender requests ignored unarmed intruders, claimers and empty Towers.
+- Impact: A new claim would add load while the existing colony misses ticks. The new room would rely on a Tower that is unavailable before RCL 3, while the first Tower's construction could lag behind Extensions.
+- Action: Prefer `W9N8` for scouting and candidate scoring, retain claim safety rules and the active `W9N7` mission, and pause new expansion below 2000 bucket. Throttle optional local/remote Link planning, stop remote staffing of owned rooms, and reduce optional work, HUD construction and visuals during CPU recovery. Let Pioneers build with partial energy when sources are empty. Request a Defender when a young colony has intruders and no armed Tower, and prioritize the first Tower at RCL 3.
+- Evidence: Source review and supplied logs establish the previous behavior. Local syntax, expansion/defense/remote mock and documentation checks cover the change; CPU recovery, `W9N8` suitability, actual Claim and defense remain unverified in-game. Use JSON intel and candidate output before deciding to force a target.
+
 - Date-Time (UTC): `2027-01-01T01:19:01Z`
 - Context: Review of harvesting across rooms with different source counts, free tiles and energy buffers.
 - Observation: The old local quota used only RCL and source count. A single five-WORK Harvester was requested at RCL 3+ even when it had to shuttle energy without an adjacent buffer; a partially loaded Harvester waited at an exhausted source. Remote Miners without a source ID all selected the first visible source, including two-source outposts.
