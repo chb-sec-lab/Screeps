@@ -4,10 +4,58 @@
  */
 const roomsConfig = require('config.rooms');
 
+// Every Spawn needs a passable adjacent tile to release a finished creep.
+// Include planned blocking sites so a complete lab stamp cannot seal it later.
+function preservesSpawnExits(room, proposed, extraSpawns = []) {
+    const planned = new Set([...(room._scosPlannedBlocking || []), ...proposed]
+        .map(pos => `${pos.x}:${pos.y}`));
+    const newSpawns = new Set(extraSpawns.map(pos => `${pos.x}:${pos.y}`));
+    const spawns = room.find(FIND_MY_SPAWNS).map(spawn => spawn.pos);
+    spawns.push(...room.find(FIND_CONSTRUCTION_SITES, {
+        filter: site => site.structureType === STRUCTURE_SPAWN
+    }).map(site => site.pos));
+    spawns.push(...extraSpawns);
+    spawns.push(...(room._scosPlannedSpawns || []));
+    const terrain = Game.map.getRoomTerrain(room.name);
+    for (const spawn of spawns) {
+        let existingFree = 0;
+        let free = 0;
+        for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+                if (!dx && !dy) continue;
+                const x = spawn.x + dx, y = spawn.y + dy;
+                if (x < 0 || x > 49 || y < 0 || y > 49 ||
+                    terrain.get(x, y) === TERRAIN_MASK_WALL) continue;
+                if (room.lookForAt(LOOK_STRUCTURES, x, y).some(s =>
+                    OBSTACLE_OBJECT_TYPES.includes(s.structureType)) ||
+                    room.lookForAt(LOOK_CONSTRUCTION_SITES, x, y).some(site =>
+                        OBSTACLE_OBJECT_TYPES.includes(site.structureType))) continue;
+                existingFree++;
+                if (!planned.has(`${x}:${y}`)) free++;
+            }
+        }
+        if (free === 0 && (existingFree > 0 ||
+            newSpawns.has(`${spawn.x}:${spawn.y}`))) return false;
+    }
+    return true;
+}
+
+function rememberBlockingSite(room, pos, type) {
+    if (!room._scosPlannedBlocking) room._scosPlannedBlocking = [];
+    room._scosPlannedBlocking.push({ x: pos.x, y: pos.y });
+    if (type === STRUCTURE_SPAWN) {
+        if (!room._scosPlannedSpawns) room._scosPlannedSpawns = [];
+        room._scosPlannedSpawns.push({ x: pos.x, y: pos.y });
+    }
+}
+
 module.exports = {
+    preservesSpawnExits,
     run: function(room) {
         // Abort if global construction site limit is near (max 100)
         if (Object.keys(Game.constructionSites).length > 80) return;
+        room._scosPlannedBlocking = [];
+        room._scosPlannedSpawns = [];
 
         // Nur CORE-Basen bekommen Spawns, Extensions etc. Remote-Minen werden verschont!
         const isRemote = roomsConfig.registry && roomsConfig.registry[room.name] && roomsConfig.registry[room.name].type === 'REMOTE';
@@ -237,17 +285,26 @@ module.exports = {
                             const pos = new RoomPosition(x, y, room.name);
                             if (pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType !== STRUCTURE_ROAD) || pos.lookFor(LOOK_CONSTRUCTION_SITES).some(s => s.structureType !== STRUCTURE_ROAD)) { valid = false; break; }
                         }
-                        if (valid) { room.memory.labAnchor = { x: baseX, y: baseY }; found = true; }
+                        if (valid && preservesSpawnExits(room, labStamp.map(offset =>
+                            ({ x: baseX + offset[0], y: baseY + offset[1] })))) {
+                            room.memory.labAnchor = { x: baseX, y: baseY }; found = true;
+                        }
                     }
                 }
             }
         }
 
         if (room.memory.labAnchor) {
-            for (let i = built; i < allowed && i < labStamp.length; i++) {
+            let placed = built;
+            for (let i = 0; i < labStamp.length && placed < allowed; i++) {
                 const pos = new RoomPosition(room.memory.labAnchor.x + labStamp[i][0], room.memory.labAnchor.y + labStamp[i][1], room.name);
-                if (!pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType === STRUCTURE_LAB) && !pos.lookFor(LOOK_CONSTRUCTION_SITES).some(s => s.structureType === STRUCTURE_LAB)) {
-                    room.createConstructionSite(pos, STRUCTURE_LAB);
+                if (!pos.lookFor(LOOK_STRUCTURES).some(s => s.structureType === STRUCTURE_LAB) &&
+                    !pos.lookFor(LOOK_CONSTRUCTION_SITES).some(s => s.structureType === STRUCTURE_LAB) &&
+                    preservesSpawnExits(room, [pos])) {
+                    if (room.createConstructionSite(pos, STRUCTURE_LAB) === OK) {
+                        placed++;
+                        rememberBlockingSite(room, pos, STRUCTURE_LAB);
+                    }
                 }
             }
         }
@@ -277,9 +334,12 @@ module.exports = {
                     const y = anchor.pos.y + dy;
                     if (x < 1 || x > 48 || y < 1 || y > 48) continue;
                     const pos = new RoomPosition(x, y, room.name);
-                    if (pos.lookFor(LOOK_STRUCTURES).length === 0 && pos.lookFor(LOOK_CONSTRUCTION_SITES).length === 0) {
+                    if (pos.lookFor(LOOK_STRUCTURES).length === 0 &&
+                        pos.lookFor(LOOK_CONSTRUCTION_SITES).length === 0 &&
+                        preservesSpawnExits(room, [pos])) {
                         if (Game.map.getRoomTerrain(room.name).get(pos.x, pos.y) !== TERRAIN_MASK_WALL) {
                             if (room.createConstructionSite(pos, STRUCTURE_FACTORY) === OK) {
+                                rememberBlockingSite(room, pos, STRUCTURE_FACTORY);
                                 console.log(`[Planner] Auto-placing Factory in ${room.name} at ${pos}`);
                                 return; // Nur eine Fabrik pro Durchlauf planen
                             }
@@ -304,8 +364,12 @@ module.exports = {
                 if (path.length > 4) {
                     const midIndex = Math.floor(path.length / 2);
                     const pos = new RoomPosition(path[midIndex].x, path[midIndex].y, room.name);
-                    room.createConstructionSite(pos, STRUCTURE_SPAWN);
-                    console.log(`[Planner] Auto-placing first Spawn in ${room.name} at ${pos.x},${pos.y}`);
+                    if (preservesSpawnExits(room, [], [pos])) {
+                        if (room.createConstructionSite(pos, STRUCTURE_SPAWN) === OK) {
+                            rememberBlockingSite(room, pos, STRUCTURE_SPAWN);
+                            console.log(`[Planner] Auto-placing first Spawn in ${room.name} at ${pos.x},${pos.y}`);
+                        }
+                    }
                 }
             }
             return; // Beenden, da der Anchor (Spawn) erst fertig gebaut werden muss
@@ -355,13 +419,16 @@ module.exports = {
                     if (terrain === TERRAIN_MASK_WALL) continue;
 
                     const hasStuff = pos.lookFor(LOOK_STRUCTURES).length > 0 || pos.lookFor(LOOK_CONSTRUCTION_SITES).length > 0;
-                    if (hasStuff) continue;
+                    if (hasStuff || !preservesSpawnExits(room, [pos])) continue;
 
                     // Platziere die erste fehlende Struktur aus unserer Prioritätenliste
                     for (const type of coreStructures) {
                         if (state[type].built < state[type].allowed) {
+                            if (type === STRUCTURE_SPAWN &&
+                                !preservesSpawnExits(room, [pos], [pos])) break;
                             if (room.createConstructionSite(pos, type) === OK) {
                                 state[type].built++;
+                                rememberBlockingSite(room, pos, type);
                                 
                                 // Prüfen, ob nach diesem Bauauftrag nun ALLES erfüllt ist
                                 everythingBuilt = true;

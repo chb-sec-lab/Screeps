@@ -75,6 +75,7 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 ## RCL-8-Strukturen und mehrere Spawns
 
 - `utils.planner` legt Baustellen für zusätzliche Spawns, Observer und Nuker gemäß `CONTROLLER_STRUCTURES` an. Das Spiel erlaubt pro Raum bis RCL 6 einen Spawn, bei RCL 7 zwei und bei RCL 8 drei. Ein vierter Spawn kann nur in einem anderen eigenen Raum stehen.
+- Bauplanung für neue Spawns, Labs, Fabriken und andere feste Kerngebäude prüft auch bereits gebaute und im selben Tick geplante Hindernisse und hält mindestens ein begehbares Nachbarfeld je nutzbarem Spawn frei. Ein bereits vollständig eingeschlossener Spawn wird dadurch nicht automatisch freigelegt; die Planung darf aber weiter entfernte Bauvorhaben fortsetzen. `spawnExitStatus('Spawn4')` unterscheidet dauerhaft blockierte Ausgänge von vorübergehend durch Creeps belegten Feldern.
 - Der `Boardroom` nutzt alle freien Spawns des Imperiums. Er reserviert das verfügbare Raum-Energiebudget für bereits angeforderte Creeps, damit mehrere Spawns im selben Tick nicht dieselbe Energie einplanen.
 - Ein Observer erkundet Räume innerhalb von zehn Raumübergängen. Sein Ziel wird im Folgetick gescannt und der Kandidatenliste zugeführt; bei fehlendem Observer bleibt die Scout-Aufklärung aktiv.
 - Ein Nuker wird ohne `room.memory.armNuker = true` weder befüllt noch abgefeuert. Mit diesem Flag liefert ein Chemist verfügbares Ghodium und Energie oberhalb einer lokalen Reserve von 50000. Ein Abschuss und die Wahl des Zielraums erfolgen nicht automatisch.

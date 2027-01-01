@@ -46,6 +46,8 @@ Der globale `moveTo`-Adapter verwendet `costCallback`, um bekannte gesperrte Rä
 
 Der globale Spawner behandelt alle Einträge in `Game.spawns` gleich. Mehrere Spawns desselben Raums teilen ein pro Tick geführtes Energiebudget. `RoomManager` kann bei größeren Defiziten mehrere Anforderungen derselben Rolle einstellen. Der Nuker ist eine opt-in Lageraufgabe des Chemists; es gibt keine automatische Zielwahl und keinen automatischen Abschuss.
 
+Der Bauplaner prüft feste neue Strukturen und den vollständigen Lab-Stempel gegen die acht Nachbarfelder aller Spawns. Für einen neuen Spawn muss mindestens ein Ausgang frei sein; ein bestehender Ausgang darf nicht durch die letzte feste Baustelle verloren gehen. Die Prüfung umfasst sichtbare feste Gebäude, Baustellen und in diesem Tick bereits geplante feste Baustellen, aber keine momentanen Creep-Positionen. Bereits verbaute Spawns erfordern eine separate, bewusste Layout-Reparatur.
+
 `utils.market` führt Terminal-Transfers und Marktgeschäfte aus. Der lokale Hauler versorgt das Terminal aus Storage, sobald ein ausreichender Energiepuffer besteht. Ein Power Spawn nutzt denselben Chemist für Power und Energie; `structure.powerSpawn` verarbeitet Power ausschließlich nach `room.memory.processPower = true` und oberhalb der lokalen Energiereserve.
 
 Der Chemist reserviert nach einer Lieferung mehrere Ticks für Lab- und Fabrikarbeiten, damit eine laufende Power-Spawn-Versorgung Produktabholung nicht verdrängt. `utils.expansion.getStatus()` berechnet aus Ziel, GCL, Pionieren und Spawn-Baustellen einen lesenden Missionsstatus. Dieser erscheint im Heartbeat; die Power-Spawn-Zustände erscheinen dort nur für tatsächlich gebaute Strukturen.

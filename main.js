@@ -103,6 +103,37 @@ global.expansionStatus = function() {
     return JSON.stringify(expander.getStatus());
 };
 
+global.spawnExitStatus = function(spawnName) {
+    const spawn = Game.spawns[spawnName];
+    if (!spawn) return JSON.stringify({ spawn: spawnName, error: 'notFound' });
+    const terrain = Game.map.getRoomTerrain(spawn.room.name);
+    const exits = [];
+    for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+            if (!dx && !dy) continue;
+            const x = spawn.pos.x + dx, y = spawn.pos.y + dy;
+            const wall = x < 0 || x > 49 || y < 0 || y > 49 ||
+                terrain.get(x, y) === TERRAIN_MASK_WALL;
+            const structures = spawn.room.lookForAt(LOOK_STRUCTURES, x, y)
+                .filter(s => OBSTACLE_OBJECT_TYPES.includes(s.structureType))
+                .map(s => ({ id: s.id, type: s.structureType }));
+            const sites = spawn.room.lookForAt(LOOK_CONSTRUCTION_SITES, x, y)
+                .filter(s => OBSTACLE_OBJECT_TYPES.includes(s.structureType))
+                .map(s => ({ id: s.id, type: s.structureType }));
+            const creeps = spawn.room.lookForAt(LOOK_CREEPS, x, y).map(c => c.name);
+            exits.push({ x, y, wall, structures, sites, creeps,
+                free: !wall && structures.length === 0 && sites.length === 0 && creeps.length === 0 });
+        }
+    }
+    return JSON.stringify({ spawn: spawnName, room: spawn.room.name,
+        x: spawn.pos.x, y: spawn.pos.y,
+        spawning: spawn.spawning ? { name: spawn.spawning.name,
+            remaining: spawn.spawning.remainingTime } : null,
+        permanentOpen: exits.filter(exit => !exit.wall &&
+            exit.structures.length === 0 && exit.sites.length === 0).length,
+        freeNow: exits.filter(exit => exit.free).length, exits });
+};
+
 global.bootstrapStatus = function(roomName) {
     const room = Game.rooms[roomName];
     const spawnSites = room ? room.find(FIND_CONSTRUCTION_SITES, {
