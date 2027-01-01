@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T02:42:05Z`
+- Context: User sent shard1 heartbeats from ticks 75899600-75899660 and the outputs of `outpostStatus('W8N7')` and `bootstrapStatus('W9N7')`.
+- Observation: The new console commands execute in-game. W8N7 is reserved by `magus` with 101 ticks remaining at the status sample; it has one energy source at (14,12), one Remote Miner at (13,11) with 32 energy, an empty Remote Hauler and a Reserver. Z is confirmed by room data (35000 units); no Extractor is present. W9N7 owns one Spawn site at (6,13) with 8040/15000 progress, no Spawn, two Builders with 42 and 30 ticks remaining and two Pioneers with 194 and 411 ticks. The CPU Bucket declined from 558 to 431 across the supplied samples. A console SyntaxError came from entering `outpostStatus('W8N7')` twice on one line without a separator, not from the game code.
+- Impact: W9N7 may lose both Builders before completing the first Spawn because the RoomManager counted them until death. W8N7 energy transport and reservation renewal are not established by the one status snapshot; the miner must fill and build its source Container before the Hauler can collect from it.
+- Action: In Spawnless RCL-1/2 rooms, replace Builders whose TTL falls to 150 at priority 15. Add source Container/site progress, controller position and Reserver range to `outpostStatus()` for the next short check. Keep CPU recovery and actual Spawn completion under observation.
+- Evidence: Local Builder mock verifies two requests for the expiring W9N7 Builders, one after a replacement begins spawning and none once the first Spawn exists. The live log confirms the commands run but does not yet verify the newly patched Builder policy or Container completion.
+
 - Date-Time (UTC): `2027-01-01T02:34:35Z`
 - Context: User sent screenshots of W9N7, W9N6, W9N5, W8N7 and W7N7 after the W8N8 source report.
 - Observation: W9N7 remains owned and Spawnless with several Creeps at its west entrance reporting `NoPath!` or `Idle:NoNrg`. W8N7 visibly contains Z, a Remote Miner near it, a Reserver at the east side and a Remote Hauler reporting `Wait:Nrg`; the image does not show the current reservation timer, source energy or a filled source Container. W9N6 and W7N7 images show functioning Spawns and workers; W9N5 is not owned and shows foreign structures. Code review found that a full Remote Miner standing adjacent to its source generated an empty path and therefore never placed a Container site.

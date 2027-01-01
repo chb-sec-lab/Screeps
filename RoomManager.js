@@ -76,13 +76,15 @@ class RoomManager {
         if (inv) inv._activeQuotas = { name: phaseName, builder: b, upgrader: u, repairer: r, hauler: h, scav: s };
 
         // --- 2. WARTESCHLANGE FÜLLEN ---
-        const count = (role, memoryKey) => {
-            const live = _.filter(Game.creeps, c => c.memory.role === role && c.memory[memoryKey] === this.roomName && !c.memory.recycle).length;
+        const count = (role, memoryKey, minTtl = 0) => {
+            const live = _.filter(Game.creeps, c => c.memory.role === role &&
+                c.memory[memoryKey] === this.roomName && !c.memory.recycle &&
+                (c.spawning || !c.ticksToLive || c.ticksToLive > minTtl)).length;
             const queued = this.spawnQueue.filter(q => q.role === role && q.memory[memoryKey] === this.roomName).length;
             return live + queued;
         };
-        const requestMissing = (role, memoryKey, desired, memory, priority) => {
-            const missing = Math.min(3, Math.max(0, desired - count(role, memoryKey)));
+        const requestMissing = (role, memoryKey, desired, memory, priority, minTtl = 0) => {
+            const missing = Math.min(3, Math.max(0, desired - count(role, memoryKey, minTtl)));
             for (let i = 0; i < missing; i++) this.queueSpawn(role, memory, priority);
         };
 
@@ -118,7 +120,9 @@ class RoomManager {
         }
         requestMissing('hauler', 'workRoom', h, { workRoom: this.roomName }, 20);
         requestMissing('upgrader', 'targetRoom', 1, { targetRoom: this.roomName }, 22); // Anti-Downgrade
-        requestMissing('builder', 'workRoom', b, { workRoom: this.roomName }, 30);
+        const spawnlessBootstrap = rcl <= 2 && room.find(FIND_MY_SPAWNS).length === 0;
+        requestMissing('builder', 'workRoom', b, { workRoom: this.roomName },
+            spawnlessBootstrap ? 15 : 30, spawnlessBootstrap ? 150 : 0);
         requestMissing('upgrader', 'targetRoom', u, { targetRoom: this.roomName }, 40);
         requestMissing('repairer', 'workRoom', r, { workRoom: this.roomName }, 50);
         requestMissing('scavenger', 'workRoom', s, { workRoom: this.roomName }, 60);

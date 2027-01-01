@@ -152,6 +152,7 @@ global.outpostStatus = function(roomName) {
         reservationRemaining: reservation ? reservation.ticksToEnd :
             intel && Math.max(0, (intel.reservationTicks || 0) -
                 (Game.time - intel.lastUpdated)) || 0,
+        controllerPos: controller ? { x: controller.pos.x, y: controller.pos.y } : null,
         intelAge: intel ? Game.time - intel.lastUpdated : null,
         expectedMineral: config && config.expectedMineral || null,
         actualMineral: actualType || null, mineralAmount: mineral ? mineral.mineralAmount :
@@ -160,12 +161,26 @@ global.outpostStatus = function(roomName) {
             config && config.expectedMineral && actualType !== config.expectedMineral ? 'wrongMineral' :
             (!owned || rcl < 6) ? 'requiresOwnedRcl6' : !extractor ? 'noExtractor' :
             !mineralReady ? 'depleted' : null,
-        sources: visible ? visible.find(FIND_SOURCES).map(source => ({ id: source.id,
-            energy: source.energy, x: source.pos.x, y: source.pos.y })) : null,
+        sources: visible ? visible.find(FIND_SOURCES).map(source => {
+            const containers = source.pos.findInRange(FIND_STRUCTURES, 1, {
+                filter: s => s.structureType === STRUCTURE_CONTAINER
+            });
+            const sites = source.pos.findInRange(FIND_CONSTRUCTION_SITES, 1, {
+                filter: s => s.structureType === STRUCTURE_CONTAINER
+            });
+            return { id: source.id, energy: source.energy,
+                x: source.pos.x, y: source.pos.y,
+                containerEnergy: containers.reduce((sum, s) =>
+                    sum + (s.store[RESOURCE_ENERGY] || 0), 0),
+                containerSites: sites.map(site => ({ x: site.pos.x, y: site.pos.y,
+                    progress: site.progress, total: site.progressTotal })) };
+        }) : null,
         workers: workers.map(c => ({ name: c.name, role: c.memory.role,
             room: c.room.name, x: c.pos.x, y: c.pos.y,
             ttl: c.ticksToLive || null, energy: c.store[RESOURCE_ENERGY] || 0,
-            sourceId: c.memory.sourceId || null })) });
+            sourceId: c.memory.sourceId || null,
+            controllerRange: controller && c.room.name === roomName &&
+                c.memory.role === 'claimer' ? c.pos.getRangeTo(controller) : null })) });
 };
 
 global.workStatus = function(roomName) {
