@@ -30,42 +30,46 @@ const myBoardroom = new Boardroom();
 // --- GLOBAL PATHFINDER OVERRIDE ---
 // Automatisches Blockieren von Räumen für alle Creeps
 const originalMoveTo = Creep.prototype.moveTo;
-Creep.prototype.moveTo = function(target, opts) {
-    opts = opts || {};
-    const userCallback = opts.roomCallback;
+Creep.prototype.moveTo = function(target, optsOrY, numericOpts) {
+    const numericTarget = typeof target === 'number';
+    const opts = Object.assign({}, numericTarget ? numericOpts : optsOrY);
+    const userCallback = opts.costCallback;
     
     // 🛠️ FIX: Give PathFinder enough CPU headroom to calculate detours around blacklisted rooms!
     // CPU FIX: Nur für raumübergreifende Reisen maxOps erhöhen, lokal auf 2000 lassen!
     let isCrossRoom = false;
-    if (target.roomName && target.roomName !== this.room.name) isCrossRoom = true;
-    if (target.pos && target.pos.roomName !== this.room.name) isCrossRoom = true;
+    if (target && target.roomName && target.roomName !== this.room.name) isCrossRoom = true;
+    if (target && target.pos && target.pos.roomName !== this.room.name) isCrossRoom = true;
     if (!opts.maxOps) opts.maxOps = isCrossRoom ? 8000 : 2000;
 
     const creep = this;
 
-    opts.roomCallback = function(roomName) {
-        if (rooms.BLACKLIST && rooms.BLACKLIST.includes(roomName)) {
-            return false; // ⛔ Weist den PathFinder an, diesen Raum komplett zu ignorieren
-        }
+    opts.costCallback = function(roomName, costMatrix) {
+        const customMatrix = userCallback && userCallback(roomName, costMatrix);
+        const matrix = customMatrix || costMatrix;
+        let blocked = rooms.BLACKLIST && rooms.BLACKLIST.includes(roomName);
 
         // Scouts and pioneers avoid known hostile rooms while travelling.
-        if (creep.memory && (creep.memory.role === 'scout' || creep.memory.role === 'pioneer') && roomName !== creep.room.name) {
+        if (!blocked && creep.memory &&
+            (creep.memory.role === 'scout' || creep.memory.role === 'pioneer') &&
+            roomName !== creep.room.name) {
             const rData = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[roomName] : null;
             if (rData) {
-                if (rData.dangerUntil && Game.time < rData.dangerUntil) return false; // Raum ist temporär gesperrt
-                if (rData.owner && !rData.my) return false;
-                if (rData.hostileTowers > 0 && !rData.my) return false; // Feindliche Base! Umweg berechnen.
-                if (rData.invaderCores > 0) return false;
+                blocked = !!((rData.dangerUntil && Game.time < rData.dangerUntil) ||
+                    (rData.owner && !rData.my) || (rData.hostileTowers > 0 && !rData.my) ||
+                    rData.invaderCores > 0);
             }
         }
-
-        if (userCallback) {
-            return userCallback(roomName);
+        if (blocked && roomName !== creep.room.name) {
+            for (let x = 0; x < 50; x++) {
+                for (let y = 0; y < 50; y++) matrix.set(x, y, 255);
+            }
         }
-        return undefined;
+        return matrix;
     };
     
-    return originalMoveTo.call(this, target, opts);
+    return numericTarget ? originalMoveTo.call(this, target, optsOrY, opts) :
+        originalMoveTo.call(this, target, opts);
 };
 
 

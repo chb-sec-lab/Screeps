@@ -273,7 +273,10 @@ module.exports = {
                 for (let dy = -radius; dy <= radius; dy++) {
                     if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
 
-                    const pos = new RoomPosition(anchor.pos.x + dx, anchor.pos.y + dy, room.name);
+                    const x = anchor.pos.x + dx;
+                    const y = anchor.pos.y + dy;
+                    if (x < 1 || x > 48 || y < 1 || y > 48) continue;
+                    const pos = new RoomPosition(x, y, room.name);
                     if (pos.lookFor(LOOK_STRUCTURES).length === 0 && pos.lookFor(LOOK_CONSTRUCTION_SITES).length === 0) {
                         if (Game.map.getRoomTerrain(room.name).get(pos.x, pos.y) !== TERRAIN_MASK_WALL) {
                             if (room.createConstructionSite(pos, STRUCTURE_FACTORY) === OK) {

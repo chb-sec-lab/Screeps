@@ -79,4 +79,5 @@ Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` for
 - **Smart-Bunker:** Ramparts werden nur direkt über kritischen Strukturen (Spawns, Towers, Storage, Terminals) gebaut. Türme priorisieren die schwächste Rampe bis zu `50k` Trefferpunkten.
 - **Edge-Links:** Remote-Hauler bevorzugen einen passenden freien Link an der Raumgrenze; andernfalls nutzen sie Spawn, Extensions, Tower oder Storage.
 - **Universal Survival:** Kritische Überlebenslogik (z.B. Kiting vor Feinden) ist in `utils.survival` zentralisiert, um konsistentes Verhalten über alle Rollen hinweg zu gewährleisten.
+- **Wegführung:** Der globale `moveTo`-Adapter sperrt Blacklist-Räume und für Scouts/Pioniere bekannte Feindräume über die unterstützte `costCallback`-Schnittstelle. Bereits gespeicherte Wege können bis zur Neuberechnung weiterverwendet werden; unbekannte Räume bleiben ein Restrisiko.
 - Veraltete oder feststeckende Creeps können durch Setzen von `memory.recycle = true` außer Dienst gestellt werden, wodurch sie zur Energierückgewinnung zum nächsten Spawn geleitet werden.

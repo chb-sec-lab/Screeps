@@ -6,7 +6,7 @@ Hub | Overview | Manifest | Principles | Architecture | Runbook | Observations |
 
 SCOS is a production-oriented Screeps system focused on stability, observability, and scalable multi-room expansion.
 
-- Documentation version: `9.5.5`
+- Documentation version: `9.5.6`
 - Kernel: Modular Colony Architecture (MCA) with decentralized, per-room managers.
 - Runtime status: A prior local file comparison on 2027-01-01 matched the then-current repository. Changes since that comparison require deployment and in-game checks; current GCL, colony health, and production results are unverified.
 

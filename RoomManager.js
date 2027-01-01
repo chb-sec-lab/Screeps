@@ -189,7 +189,10 @@ class RoomManager {
                         for (let dy = -d; dy <= d && !spotFound; dy++) {
                             if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
 
-                            const pos = new RoomPosition(target.pos.x + dx, target.pos.y + dy, room.name);
+                            const x = target.pos.x + dx;
+                            const y = target.pos.y + dy;
+                            if (x < 1 || x > 48 || y < 1 || y > 48) continue;
+                            const pos = new RoomPosition(x, y, room.name);
                             const terrain = Game.map.getRoomTerrain(room.name).get(pos.x, pos.y);
                             if (terrain === TERRAIN_MASK_WALL) continue;
 

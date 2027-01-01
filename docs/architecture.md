@@ -30,6 +30,8 @@ Die Creep-Anforderungen werden von den `RoomManager`-Instanzen als priorisierte 
 
 `utils.inventory` aktualisiert sichtbare Räume und erkennt frisch geclaimte Räume sofort. Danach prüft `utils.expansion` GCL, Scout-Daten und sichere Routen; `Memory.empire.targetRoom` verbindet die strategische Wahl mit dem `Boardroom`. Der `Boardroom` fordert einen Scout und bei Bedarf einen Pionier an. Für den Pionier wird ein Spawn mit ausreichend Energie und sicherer Route gewählt. `role.pioneer` claimt das Ziel und baut den ersten Spawn; `RoomManager` recycelt ihn während dieser Mission nicht. Sobald der Spawn steht, recycelt der Pionier sich selbst und der Expander kann das nächste Ziel auswählen. Die sichere Routenprüfung basiert auf bekannten Daten; unbekannte Räume bleiben ein Restrisiko.
 
+Der globale `moveTo`-Adapter verwendet `costCallback`, um bekannte gesperrte Räume im Wegfindungsraster unpassierbar zu machen. Die Link- und Fabrikplanung prüft Raumkoordinaten, bevor sie `RoomPosition` erstellt. Beide Schutzmechanismen wurden lokal mit Mocks geprüft; ihr Verhalten im Spiel muss noch beobachtet werden.
+
 ## Aufklärung und Produktion
 
 `utils.inventory` hält aktuelle Feindzahlen, Besitzer, Kampf-Creeps und Invader Cores getrennt von `threatLastSeen` und `dangerUntil`. `utils.expansion` erstellt daraus eine sortierte Kandidatenliste mit nachvollziehbaren Ausschlussgründen. Die Liste ist in `Memory.empire.candidates` und über `expansionCandidates()` sichtbar.

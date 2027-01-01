@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T01:01:41Z`
+- Context: Code and documentation review of routing, planning, expansion and runtime cost.
+- Observation: The global `moveTo` adapter passed `roomCallback`, while the documented `Creep.moveTo` path options use `costCallback`; its blacklist and known-danger checks therefore had no supported effect. Core-Link and Factory placement could create `RoomPosition` values outside the room near border anchors.
+- Impact: A new route could cross a blacklisted or known dangerous room, and a placement error could interrupt the tick before creep execution. No live occurrence has been established.
+- Action: Moved routing exclusions to `costCallback`, retained supported numeric and object `moveTo` forms, and bounded Link/Factory placement coordinates before creating positions.
+- Evidence: Local syntax and mock checks cover blocked/safe room matrices, both `moveTo` forms and border-adjacent placement. In-game routes, CPU impact and recovery remain unverified.
+
 - Date-Time (UTC): `2027-01-01T00:48:42Z`
 - Context: Follow-up audit of Terminal and other high-RCL structures after the Observer/Nuker review.
 - Observation: Terminal transfers and market deals existed, but local Haulers had no Terminal energy refill path. The Power Spawn was planned for construction but had no supply or runtime processing path. Link receivers were sorted across groups by free capacity, overriding the documented Controller priority. Tower, Extractor, Lab, Factory, Observer and Nuker paths exist with their documented conditions.

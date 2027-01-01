@@ -19,6 +19,7 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Confirm Observer next-tick vision, RCL 7/8 Spawn usage, and Nuker loading only when deliberately enabled.
 - Confirm Terminal energy replenishment and actual transfers, then deliberately enable a Power Spawn and record a complete processing cycle.
 - Compare CPU, spawn utilization and energy balance before and after the change. Use game logs or the UI, not code inspection alone.
+- Verify that newly calculated Scout/Pioneer routes avoid blacklisted and known dangerous rooms; watch construction planning in rooms with border-near anchors.
 
 ## Next engineering decisions
 
