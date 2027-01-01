@@ -16,6 +16,7 @@ const inventory = require('utils.inventory');
 const market = require('utils.market');
 const expander = require('utils.expansion');
 const production = require('utils.production');
+const harvesting = require('utils.harvesting');
 const utils = require('utils');
 const Boardroom = require('Boardroom'); // MCA Architektur laden
 
@@ -103,6 +104,25 @@ global.expansionCandidates = function(limit = 20) {
 
 global.expansionStatus = function() {
     return JSON.stringify(expander.getStatus());
+};
+
+global.harvestStatus = function(roomName) {
+    const room = Game.rooms[roomName];
+    if (!room) return `No visible room: ${roomName}`;
+    const plans = harvesting.getLocalPlans(room);
+    const workers = Object.values(Game.creeps).filter(c =>
+        (c.memory.role === 'harvester' || c.memory.role === 'remoteMiner') &&
+        c.memory.targetRoom === roomName && !c.memory.recycle);
+    return JSON.stringify({ room: roomName, owned: !!(room.controller && room.controller.my),
+        energy: room.energyAvailable, capacity: room.energyCapacityAvailable,
+        sources: room.find(FIND_SOURCES).map(source => {
+            const plan = plans.find(p => p.sourceId === source.id);
+            return { id: source.id, energy: source.energy, capacity: source.energyCapacity,
+                regeneration: source.ticksToRegeneration, slots: plan.slots,
+                adjacentBuffer: plan.buffered, desiredLocal: plan.desired,
+                workers: workers.filter(c => c.memory.targetSourceId === source.id ||
+                    c.memory.sourceId === source.id).map(c => `${c.memory.role}:${c.name}`) };
+        }) });
 };
 
 global.industryStatus = function(roomName) {

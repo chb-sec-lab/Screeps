@@ -26,6 +26,8 @@ Das System nutzt zwei zentrale Memory-Objekte zur Steuerung:
 
 Die Creep-Anforderungen werden von den `RoomManager`-Instanzen als priorisierte Listen (`spawnQueue`) erzeugt. Der `Boardroom` sammelt sie und sucht einen freien Spawn mit genug Energie. Für normale Anfragen nutzt er die lineare Raumdistanz, für Pioniere eine Route, die bekannte gefährliche Räume meidet. Eine stärkere Basis kann so einen schwachen Raum versorgen; wenn kein Spawn genug Energie hat, bleibt die Anfrage in diesem Tick unerfüllt.
 
+`utils.harvesting` berechnet aus dem tatsächlichen Quellumfeld pro Raum den lokalen Harvester-Bedarf. `RoomManager` legt Anforderungen mit `targetSourceId` und Liefermodus in die Queue; der `Boardroom` wählt dafür einen passenden Körper. `role.harvester` hält die Quelle über Regenerationspausen fest und liefert Teilmengen ab. Remote-Miner gleichen ihre Quellzuweisung anhand der vorhandenen Miner ab. `harvestStatus(roomName)` gibt die sichtbare Planung und Zuordnung zur Diagnose aus.
+
 ## Expansion und erster Spawn
 
 `utils.inventory` aktualisiert sichtbare Räume und erkennt frisch geclaimte Räume sofort. Danach prüft `utils.expansion` GCL, Scout-Daten und sichere Routen; `Memory.empire.targetRoom` verbindet die strategische Wahl mit dem `Boardroom`. Der `Boardroom` fordert einen Scout und bei Bedarf einen Pionier an. Für den Pionier wird ein Spawn mit ausreichend Energie und sicherer Route gewählt. `role.pioneer` claimt das Ziel und baut den ersten Spawn; `RoomManager` recycelt ihn während dieser Mission nicht. Sobald der Spawn steht, recycelt der Pionier sich selbst und der Expander kann das nächste Ziel auswählen. Die sichere Routenprüfung basiert auf bekannten Daten; unbekannte Räume bleiben ein Restrisiko.

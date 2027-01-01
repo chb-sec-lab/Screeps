@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T01:19:01Z`
+- Context: Review of harvesting across rooms with different source counts, free tiles and energy buffers.
+- Observation: The old local quota used only RCL and source count. A single five-WORK Harvester was requested at RCL 3+ even when it had to shuttle energy without an adjacent buffer; a partially loaded Harvester waited at an exhausted source. Remote Miners without a source ID all selected the first visible source, including two-source outposts.
+- Impact: Room layouts could produce different realized energy throughput despite identical quotas; some energy remained carried until regeneration, and remote mining could crowd one source while another was unused.
+- Action: Added per-source local plans with walkable-slot and adjacent-buffer checks, source-specific spawn requests and buffered/shuttle bodies. Local and remote miners now deliver partial loads on depletion; duplicate remote assignments rebalance without switching just because a source is temporarily empty. Added `harvestStatus(roomName)` for direct inspection.
+- Evidence: Local syntax and mock checks cover mixed-layout quotas, body costs, partial-load delivery and two-source remote assignment. Actual harvesting throughput, source occupancy and CPU effect remain to be measured in-game.
+
 - Date-Time (UTC): `2027-01-01T01:08:50Z`
 - Context: User-provided shard1 Heartbeat excerpt around ticks `75898220` to `75898320`, plus Power Spawn and expansion follow-up.
 - Observation: `W9N7` appeared as owned RCL 1 with no Spawn. Two Pioneers were printed under `W7N8` because the HUD grouped them by their spawning office, without showing their target or current position. CPU bucket fell from 4651 to 3465 over the excerpt while reported CPU ranged from 26.5 to 33.5. The excerpt contained no Power Spawn flags, resources or Chemist actions, so the exact reason for empty Power Spawns is unknown. Code inspection found that Power Spawn loading required local Power before delivering any energy and that continuous Lab/Factory cleanup could precede special-structure supply every turn.

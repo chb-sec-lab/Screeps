@@ -17,6 +17,7 @@ This project is a practical engineering framework for resilient automation:
 - Observability is part of architecture, not a debug add-on.
 - Maintainability and explainability are first-class requirements.
 - Expansion decisions use recent scouting, reachable routes, and an explicit first-spawn completion condition.
+- Harvesting capacity follows each source's reachable tiles and energy handoff, with explicit room overrides taking precedence.
 
 ## Non-Goals
 

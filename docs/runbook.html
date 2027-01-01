@@ -42,6 +42,11 @@
 <p><code>Memory.rooms['W7N8'].factoryJob = { produce: 'utrium_bar' }</code></p>
 <ul><li>Diagnose idle Chemists and missing reagents or factory ingredients:</li></ul>
 <p><code>industryStatus('W7N8')</code></p>
+<ul><li>Inspect each visible source's energy, walkable slots, adjacent Link/Container, requested local harvesters and assigned workers:</li></ul>
+<p><code>harvestStatus('W8N8')</code></p>
+<ul><li>In a remote room with two sources, compare <code>workers</code> for both source IDs:</li></ul>
+<p><code>harvestStatus('W9N6')</code></p>
+<ul><li>A source with no adjacent buffer can request two local Harvesters until a Link or Container is usable. If energy remains low, check whether source containers are emptied and whether Haulers or Remote Haulers deliver the collected energy; more miners cannot increase a source's regeneration.</li></ul>
 <ul><li>Inspect built Spawns, their RCL limit, Labs, Factory, Observer and Nuker charge:</li></ul>
 <p><code>infrastructureStatus('W7N8')</code></p>
 <ul><li>Request local Nuker loading only when its energy and Ghodium cost are intended:</li></ul>
@@ -70,6 +75,6 @@
 <p><code>Memory.inventory.rooms['W9N6']</code></p></section>
     <section class="card"><h2>Verification after deployment</h2><ul><li>Compare the repository and game script directories with a file hash or byte comparison; copying files alone does not prove that the game executed them.</li><li>In the game console, run <code>industryStatus('W7N8')</code>, <code>expansionCandidates(20)</code> and <code>intel()</code>. <code>expansionCandidates</code> updates every 1000 ticks, so an initially empty list can be normal.</li><li>Inspect at least one full production cycle: Chemist withdraws ingredients, delivers them, the lab or factory produces, and the Chemist removes the result. Record the room, tick, resource and any error code.</li><li>At RCL 8, check that <code>infrastructureStatus(roomName)</code> reports an Observer target and that its room appears in <code>intel()</code> on the next tick. Check that additional Spawns build and each can spawn when the room has enough energy.</li><li>Confirm that a dangerous or stale room is excluded for the stated reason and that an eligible room has a finite route. Check <code>Memory.empire.targetRoom</code> before assuming a claim has begun.</li><li>Add measured outcomes to <code>observations.md</code>. Keep an unverified claim labeled as such until game logs or the UI establish it.</li></ul></section>
   </main>
-  <footer class="shell footer"><p>Docs version <code>9.5.7</code> | Released (UTC) <code>2027-01-01T01:08:50Z</code></p></footer>
+  <footer class="shell footer"><p>Docs version <code>9.5.8</code> | Released (UTC) <code>2027-01-01T01:19:01Z</code></p></footer>
 </body>
 </html>

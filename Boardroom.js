@@ -109,7 +109,7 @@ class Boardroom {
 
             // Finde den nächstgelegenen, freien Spawn, der genug Energie hat
             for (const spawn of idleSpawns) {
-                const body = utils.getOptimalBody(request.role, remainingEnergy[spawn.room.name]);
+                const body = utils.getOptimalBody(request.role, remainingEnergy[spawn.room.name], request.memory);
                 if (!body) continue; // Nicht genug Energie im Raum dieses Spawns
 
                 let distance = Game.map.getRoomLinearDistance(spawn.room.name, targetRoom);
@@ -133,7 +133,7 @@ class Boardroom {
             }
 
             if (bestSpawn) {
-                const body = utils.getOptimalBody(request.role, remainingEnergy[bestSpawn.room.name]);
+                const body = utils.getOptimalBody(request.role, remainingEnergy[bestSpawn.room.name], request.memory);
                 const name = rolesConfig.generateName(request.role);
                 const spawnMemory = Object.assign({ role: request.role, office: bestSpawn.room.name }, request.memory);
 

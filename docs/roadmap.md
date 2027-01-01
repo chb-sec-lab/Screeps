@@ -10,6 +10,7 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Manual and bounded automatic lab/factory jobs with Chemist logistics.
 - Observer scouting feeds the same room inventory; all idle Spawns share a per-room energy budget; optional Nuker loading is supported.
 - Terminal energy reserve and opt-in Power Spawn processing are implemented.
+- Source-aware local Harvester quotas and carrying bodies, partial-load delivery, and balanced remote-source assignments are implemented.
 
 ## Validation still open
 
@@ -20,6 +21,7 @@ The current code contract is described in [Manifest](manifest.md) and [Architect
 - Confirm Terminal energy replenishment and actual transfers, then deliberately enable a Power Spawn and record a complete processing cycle.
 - Use `expansionStatus()` to trace the claimed `W9N7` room through first Spawn construction; verify the two reported Pioneers' actual rooms and states. Use Power Spawn status to distinguish disabled processing, low energy reserve and missing Power.
 - Investigate the observed CPU bucket decline with the new CPU-limit readout before increasing scan or construction frequency.
+- Compare `harvestStatus(roomName)` across one- and two-source rooms, verify each miner's assigned source, and measure harvested versus delivered energy before changing source or Hauler quotas further.
 - Compare CPU, spawn utilization and energy balance before and after the change. Use game logs or the UI, not code inspection alone.
 - Verify that newly calculated Scout/Pioneer routes avoid blacklisted and known dangerous rooms; watch construction planning in rooms with border-near anchors.
 

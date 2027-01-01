@@ -42,7 +42,9 @@ Das System verwendet das **Evolution Protocol** im `RoomManager`, das Arbeiterqu
 - **Phase 3 (RCL 4+ "Empire"):** Reduzierung der Builder zugunsten einer stabilen Wirtschaft, die Remote-Mining und andere fortgeschrittene Operationen unterstützt.
 
 - **Self-Healing Logistics:** Hauler- und Scavenger-Quoten skalieren automatisch nach oben, wenn lokale Container überlaufen (>1800 Energie) oder übermäßig viel fallengelassene Energie erkannt wird, wodurch manuelle Anpassungen pro Raum entfallen.
-- **Fact-Based Scaling:** Harvester-Quoten skalieren bei RCL 3+ dynamisch von 2 auf 1 pro Quelle herunter, da ein einzelner großer Harvester die Regenerationsrate der Quelle von 10 Energie/Tick perfekt auslastet.
+- **Fact-Based Scaling:** Ein Harvester mit fünf aktiven `WORK`-Teilen kann die normale Regeneration einer eigenen Quelle theoretisch vollständig ernten. Die effektive Leistung hängt zusätzlich davon ab, wie schnell er die Energie an einen Puffer oder Verbraucher abgibt.
+- **Quellenspezifische Ernte:** `utils.harvesting` prüft pro eigener Quelle begehbare Nachbarfelder und einen direkt angrenzenden Link oder Container. Bei solchem Puffer und mindestens 700 Raum-Energiekapazität wird ein Harvester pro Quelle angefordert; sonst bis zu zwei, begrenzt durch begehbare Felder. Explizite `harvesters`-Overrides behalten Vorrang. Neue Harvester erhalten eine feste Quellzuweisung und bei längeren Lieferwegen mehr `CARRY`-Teile. Erschöpfte Quellen bleiben zugewiesen; bereits getragene Energie wird trotzdem ausgeliefert.
+- **Remote-Quellen:** Remote-Miner verteilen sich über sichtbare Quellen. Eine doppelte alte Zuweisung wird vorsichtig auf eine weniger belegte Quelle umgelegt; ihre Gesamtzahl bleibt durch `Memory.remoteRooms` bestimmt.
 
 Remote-Mining wird über `Memory.remoteRooms` gesteuert. Der `RemoteManager` fordert die benötigten `remoteMiner` und `remoteHauler` automatisch an. Verteidiger (`defender`) werden vom `DefenceManager` bei Bedarf mit hoher Priorität in die Spawn-Warteschlange geschoben.
 

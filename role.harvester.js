@@ -3,6 +3,7 @@
  * Fix: Strict Delivery Priority (Extensions > Storage > Containers)
  */
 const survival = require('utils.survival');
+const harvesting = require('utils.harvesting');
 
 module.exports = {
     run: function(creep) {
@@ -41,13 +42,22 @@ module.exports = {
             creep.memory.working = true;
             creep.say('Deliver');
         }
+        const assignedSource = creep.memory.targetSourceId ?
+            Game.getObjectById(creep.memory.targetSourceId) : null;
+        if (!creep.memory.working && creep.store.getUsedCapacity() > 0 &&
+            (!assignedSource || assignedSource.energy === 0)) {
+            creep.memory.working = true;
+        }
 
         if (!creep.memory.working) {
             // --- HARVEST LOGIC ---
-            let source = creep.memory.targetSourceId ? Game.getObjectById(creep.memory.targetSourceId) : null;
+            let source = assignedSource && assignedSource.room &&
+                assignedSource.room.name === creep.room.name ? assignedSource : null;
 
-            // If we don't have a source, or our source is empty, find a new one.
-            if (!source || source.energy === 0) {
+            // Keep a valid assignment through regeneration instead of crowding
+            // another source as soon as this one is temporarily empty.
+            if (!source) {
+                delete creep.memory.targetSourceId;
                 source = pickBestSource(creep);
                 if (source) {
                     creep.memory.targetSourceId = source.id;
@@ -137,45 +147,23 @@ module.exports = {
     }
 };
 
-/**
- * Finds the best source for a harvester to target.
- * This is a CPU-optimized version that caches assignments.
- * @param {Creep} creep The harvester creep.
- * @returns {Source | null}
- */
+/** Assign a source according to its usable slots and local worker demand. */
 function pickBestSource(creep) {
     const sources = creep.room.find(FIND_SOURCES);
     if (!sources.length) return null;
-
-    // Cache source assignments for this tick to avoid repeated iterations over all creeps.
-    if (!global.sourceAssignments || Game.time !== global.lastSourceAssignmentTick) {
-        global.sourceAssignments = {};
-        _.forEach(Game.creeps, c => {
-            if (c.my && c.memory.role === 'harvester' && c.memory.targetSourceId) {
-                global.sourceAssignments[c.memory.targetSourceId] = (global.sourceAssignments[c.memory.targetSourceId] || 0) + 1;
-            }
-        });
-        global.lastSourceAssignmentTick = Game.time;
-    }
-
-    let bestSource = null;
-    let minAssigned = Infinity;
-
-    for (const source of sources) {
-        // Ignore depleted sources unless it's the only option
-        if (source.energy === 0 && sources.some(s => s.energy > 0)) continue;
-
-        const assigned = global.sourceAssignments[source.id] || 0;
-        if (assigned < minAssigned) {
-            minAssigned = assigned;
-            bestSource = source;
+    const plans = harvesting.getLocalPlans(creep.room).filter(plan => plan.desired > 0);
+    const assigned = {};
+    for (const other of Object.values(Game.creeps)) {
+        if (other.name !== creep.name && other.memory.role === 'harvester' &&
+            other.memory.targetRoom === creep.room.name && !other.memory.recycle &&
+            other.memory.targetSourceId) {
+            assigned[other.memory.targetSourceId] = (assigned[other.memory.targetSourceId] || 0) + 1;
         }
     }
-
-    // If all sources are taken, fall back to the closest one.
-    if (!bestSource) {
-        bestSource = creep.pos.findClosestByRange(sources);
-    }
-
-    return bestSource;
+    plans.sort((a, b) => (assigned[a.sourceId] || 0) / a.desired -
+        (assigned[b.sourceId] || 0) / b.desired ||
+        creep.pos.getRangeTo(Game.getObjectById(a.sourceId)) -
+        creep.pos.getRangeTo(Game.getObjectById(b.sourceId)));
+    return plans.length ? Game.getObjectById(plans[0].sourceId) :
+        creep.pos.findClosestByRange(sources);
 }

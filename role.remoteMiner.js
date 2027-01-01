@@ -34,6 +34,11 @@ module.exports = {
             creep.memory.working = true;
             creep.say('Work');
         }
+        if (!creep.memory.working && creep.room.name === targetRoom &&
+            creep.store.getUsedCapacity() > 0) {
+            const source = creep.memory.sourceId ? Game.getObjectById(creep.memory.sourceId) : null;
+            if (!source || source.energy === 0) creep.memory.working = true;
+        }
 
         // --- 3. EXECUTION LOGIC ---
         if (!creep.memory.working) {
@@ -56,13 +61,7 @@ module.exports = {
                 return;
             }
 
-            let source = creep.memory.sourceId ? Game.getObjectById(creep.memory.sourceId) : null;
-            if (!source) {
-                // If orchestrator didn't assign a source, find the first one and lock it.
-                const sources = creep.room.find(FIND_SOURCES);
-                if (sources.length > 0) source = sources[0];
-                creep.memory.sourceId = source ? source.id : null;
-            }
+            const source = chooseSource(creep);
 
             if (!source) {
                 creep.say('Wait:NoSrc');
@@ -96,7 +95,7 @@ module.exports = {
                 return;
             }
 
-            const source = creep.memory.sourceId ? Game.getObjectById(creep.memory.sourceId) : null;
+            const source = chooseSource(creep);
             if (!source) {
                 creep.say('No Source');
                 return;
@@ -146,3 +145,25 @@ module.exports = {
         }
     }
 };
+
+// Spread miners over visible sources and repair duplicate legacy assignments.
+function chooseSource(creep) {
+    const sources = creep.room.find(FIND_SOURCES).sort((a, b) => a.id.localeCompare(b.id));
+    if (!sources.length) return null;
+    const counts = {};
+    for (const source of sources) counts[source.id] = 0;
+    const miners = Object.values(Game.creeps).filter(c => c.memory.role === 'remoteMiner' &&
+        c.memory.targetRoom === creep.room.name && !c.memory.recycle);
+    for (const miner of miners) {
+        if (counts[miner.memory.sourceId] !== undefined) counts[miner.memory.sourceId]++;
+    }
+    const current = sources.find(source => source.id === creep.memory.sourceId);
+    const minCount = Math.min(...Object.values(counts));
+    const lowerNamedPeer = miners.some(c => c.name < creep.name &&
+        c.memory.sourceId === creep.memory.sourceId);
+    if (current && (counts[current.id] <= minCount + 1 || !lowerNamedPeer)) return current;
+    const best = sources.sort((a, b) => counts[a.id] - counts[b.id] ||
+        creep.pos.getRangeTo(a) - creep.pos.getRangeTo(b))[0];
+    creep.memory.sourceId = best.id;
+    return best;
+}

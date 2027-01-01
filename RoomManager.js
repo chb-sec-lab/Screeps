@@ -6,6 +6,7 @@ const utils = require('utils');
 const roomsConfig = require('config.rooms');
 const rolesConfig = require('config.roles');
 const production = require('utils.production');
+const harvesting = require('utils.harvesting');
 
 class RoomManager {
     constructor(roomName) {
@@ -85,12 +86,36 @@ class RoomManager {
             for (let i = 0; i < missing; i++) this.queueSpawn(role, memory, priority);
         };
 
-        // OPTIMIZATION: "Fact-Based Scaling" can start at RCL 3, as a 5-WORK harvester is buildable.
-        let maxHarvesters = (rcl >= 3) ? (inv ? inv.sources : 1) : (inv ? inv.sources * 2 : 2);
+        // A source with a reachable adjacent buffer needs one strong worker;
+        // a source without one gets a second worker, up to its walkable slots.
+        const sourcePlans = harvesting.getLocalPlans(room);
+        let maxHarvesters = sourcePlans.reduce((total, plan) => total + plan.desired, 0);
         if (config && config.harvesters !== undefined) maxHarvesters = config.harvesters;
         else if (rolesConfig.COUNTS.harvester !== undefined) maxHarvesters = rolesConfig.COUNTS.harvester;
+        if (inv && inv._activeQuotas) inv._activeQuotas.harvester = maxHarvesters;
 
-        requestMissing('harvester', 'targetRoom', maxHarvesters, { targetRoom: this.roomName }, 10);
+        const activeHarvesters = _.filter(Game.creeps, c => c.memory.role === 'harvester' &&
+            c.memory.targetRoom === this.roomName && !c.memory.recycle);
+        const assigned = {};
+        for (const plan of sourcePlans) assigned[plan.sourceId] = 0;
+        for (const creep of activeHarvesters) {
+            if (assigned[creep.memory.targetSourceId] !== undefined) {
+                assigned[creep.memory.targetSourceId]++;
+            }
+        }
+        const missingHarvesters = Math.min(3, Math.max(0, maxHarvesters - activeHarvesters.length));
+        for (let i = 0; i < missingHarvesters; i++) {
+            const plan = sourcePlans.filter(p => assigned[p.sourceId] < p.desired)
+                .sort((a, b) => assigned[a.sourceId] / a.desired -
+                    assigned[b.sourceId] / b.desired || a.sourceId.localeCompare(b.sourceId))[0];
+            const memory = { targetRoom: this.roomName };
+            if (plan) {
+                memory.targetSourceId = plan.sourceId;
+                memory.harvestMode = plan.harvestMode;
+                assigned[plan.sourceId]++;
+            }
+            this.queueSpawn('harvester', memory, 10);
+        }
         requestMissing('hauler', 'workRoom', h, { workRoom: this.roomName }, 20);
         requestMissing('upgrader', 'targetRoom', 1, { targetRoom: this.roomName }, 22); // Anti-Downgrade
         requestMissing('builder', 'workRoom', b, { workRoom: this.roomName }, 30);

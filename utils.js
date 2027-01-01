@@ -26,9 +26,13 @@ const fallbackBodies = {
 };
 
 module.exports = {
-    getOptimalBody: function(role, energy) {
+    getOptimalBody: function(role, energy, memory) {
         // 1. Prüfen, ob wir uns den perfekten Standard-Körper leisten können
-        const full = roles.BODIES[role];
+        const full = role === 'harvester' && memory && memory.harvestMode === 'buffered' ?
+            [WORK, WORK, WORK, WORK, WORK, CARRY, MOVE, MOVE, MOVE] :
+            role === 'harvester' && memory && memory.harvestMode === 'shuttle' ?
+                [WORK, WORK, WORK, WORK, WORK, CARRY, CARRY, CARRY, MOVE, MOVE, MOVE, MOVE] :
+                roles.BODIES[role];
         if (full && bodyCost(full) <= energy) return full;
         
         let body = [], cost = 0;
