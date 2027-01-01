@@ -21,7 +21,18 @@ function labNeedingEnergy(layout) {
 
 function act(creep, action, target, resource) {
     const result = creep[action](target, resource);
-    if (result === ERR_NOT_IN_RANGE) creep.moveTo(target);
+    if (result === ERR_NOT_IN_RANGE) {
+        const moveResult = creep.moveTo(target);
+        if (moveResult === ERR_NO_PATH) {
+            creep.memory.lastChemistError = { tick: Game.time, action, resource,
+                target: target.id, code: moveResult };
+        }
+    } else if (result !== OK) {
+        creep.memory.lastChemistError = { tick: Game.time, action, resource,
+            target: target.id, code: result };
+    } else {
+        delete creep.memory.lastChemistError;
+    }
     return result;
 }
 
@@ -91,7 +102,11 @@ module.exports = {
             }
             const sink = sinkFor(room, carried);
             if (sink) act(creep, 'transfer', sink, carried);
-            else creep.say('No Sink');
+            else {
+                creep.memory.lastChemistError = { tick: Game.time, action: 'transfer',
+                    resource: carried, code: 'noSink' };
+                creep.say('No Sink');
+            }
             return;
         }
         if (creep.memory.deliveryTarget === 'nuker' && !nukerSupply ||

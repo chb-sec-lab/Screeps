@@ -17,6 +17,7 @@ const market = require('utils.market');
 const expander = require('utils.expansion');
 const production = require('utils.production');
 const harvesting = require('utils.harvesting');
+const survival = require('utils.survival');
 const utils = require('utils');
 const Boardroom = require('Boardroom'); // MCA Architektur laden
 
@@ -55,12 +56,7 @@ Creep.prototype.moveTo = function(target, optsOrY, numericOpts) {
         if (!blocked && creep.memory &&
             (creep.memory.role === 'scout' || creep.memory.role === 'pioneer') &&
             roomName !== creep.room.name) {
-            const rData = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[roomName] : null;
-            if (rData) {
-                blocked = !!((rData.dangerUntil && Game.time < rData.dangerUntil) ||
-                    (rData.owner && !rData.my) || (rData.hostileTowers > 0 && !rData.my) ||
-                    rData.invaderCores > 0);
-            }
+            blocked = survival.isRoomDangerous(roomName);
         }
         if (blocked && roomName !== creep.room.name) {
             for (let x = 0; x < 50; x++) {
@@ -136,6 +132,7 @@ global.industryStatus = function(roomName) {
     const chemists = Object.values(Game.creeps).filter(c => c.memory.role === 'chemist' && c.memory.workRoom === roomName);
     const reagents = reaction ? reaction.map(r => `${r}:${production.stock(room, r)}`) : [];
     const allLabs = room.find(FIND_MY_STRUCTURES, { filter: s => s.structureType === STRUCTURE_LAB });
+    const labSites = room.find(FIND_CONSTRUCTION_SITES, { filter: s => s.structureType === STRUCTURE_LAB }).length;
     const labState = allLabs.map(lab => ({
         id: lab.id, role: layout && lab.id === layout.first.id ? 'input1' :
             layout && lab.id === layout.second.id ? 'input2' :
@@ -158,9 +155,19 @@ global.industryStatus = function(roomName) {
     }
     const components = job ? Object.keys(job.components).map(r =>
         `${r}:${factory.store[r] || 0}/${job.components[r]} (reserve ${production.stock(room, r)})`) : [];
+    const chemistState = chemists.map(c => ({ name: c.name, room: c.room.name,
+        x: c.pos.x, y: c.pos.y, cargo: Object.keys(c.store).reduce((cargo, r) => {
+            if (c.store[r] > 0) cargo[r] = c.store[r];
+            return cargo;
+        }, {}),
+        deliveryTarget: c.memory.deliveryTarget || null,
+        idleCount: c.memory.idleCount || 0, lastError: c.memory.lastChemistError || null,
+        recycle: !!c.memory.recycle }));
     return JSON.stringify({ room: roomName, autoIndustry: room.memory.autoIndustry !== false,
         chemists: chemists.length, labsReady: !!layout, reaction, reagents,
-        labState, waits, factory: !!factory, factoryJob: job && job.produce, components });
+        labsBuilt: allLabs.length, labSites,
+        labLimit: CONTROLLER_STRUCTURES[STRUCTURE_LAB][room.controller.level] || 0,
+        labState, chemistState, waits, factory: !!factory, factoryJob: job && job.produce, components });
 };
 
 global.infrastructureStatus = function(roomName) {

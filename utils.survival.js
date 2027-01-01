@@ -11,7 +11,8 @@ module.exports = {
     fleeFromHostiles: function(creep) {
         // --- CPU OPTIMIZATION: Cache threats per room per tick ---
         if (!global.threatCache) global.threatCache = {};
-        if (!global.threatCache[creep.room.name] || global.threatCache.tick !== Game.time) {
+        if (!global.threatCache[creep.room.name] ||
+            global.threatCache[creep.room.name].tick !== Game.time) {
             const hostileCreeps = creep.room.find(FIND_HOSTILE_CREEPS, {
                 filter: c => c.body.some(p => p.type === ATTACK || p.type === RANGED_ATTACK || p.type === HEAL)
             });
@@ -49,6 +50,14 @@ module.exports = {
     isRoomDangerous: function(roomName) {
         const rData = Memory.inventory && Memory.inventory.rooms ? Memory.inventory.rooms[roomName] : null;
         if (!rData) return false; // No intel, assume safe for now
+        if (rData.my && Game.rooms[roomName]) {
+            // A cooldown remembers an old attack; a visible owned room should
+            // block its bootstrap workers only while hostile units remain.
+            return Game.rooms[roomName].find(FIND_HOSTILE_CREEPS).some(c =>
+                c.body.some(p => p.hits > 0 &&
+                    (p.type === ATTACK || p.type === RANGED_ATTACK ||
+                        p.type === HEAL || p.type === CLAIM || p.type === WORK)));
+        }
         return !!((rData.dangerUntil && Game.time < rData.dangerUntil) ||
             (rData.owner && !rData.my) || rData.hostileTowers > 0 || rData.invaderCores > 0);
     }

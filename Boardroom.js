@@ -6,6 +6,7 @@
 const Office = require('Office');
 const roomsConfig = require('config.rooms');
 const rolesConfig = require('config.roles');
+const survival = require('utils.survival');
 
 class Boardroom {
     constructor() {
@@ -66,10 +67,14 @@ class Boardroom {
                 Object.values(Game.rooms).filter(r => r.controller && r.controller.my).length < Game.gcl.level;
 
             if (needsSpawn || canClaim) {
-                const pioneerCount = _.filter(Game.creeps, c => c.memory.role === 'pioneer' &&
-                    c.memory.targetRoom === targetRoomName && !c.memory.recycle).length;
+                const pioneers = _.filter(Game.creeps, c => c.memory.role === 'pioneer' &&
+                    c.memory.targetRoom === targetRoomName && !c.memory.recycle);
                 const queuedPioneer = globalSpawnQueue.some(req => req.role === 'pioneer' && req.memory.targetRoom === targetRoomName);
-                if (pioneerCount === 0 && !queuedPioneer) {
+                // A spawnless colony must have a replacement before the last
+                // builder expires; travel and spawn time can exceed its final TTL.
+                const hasReadyPioneer = pioneers.some(c => c.spawning ||
+                    !c.ticksToLive || c.ticksToLive > (needsSpawn ? 400 : 0));
+                if (!hasReadyPioneer && !queuedPioneer) {
                     globalSpawnQueue.push({ role: 'pioneer', memory: { targetRoom: targetRoomName, claimMode: 'claim' }, priority: 12 });
                 }
             }
@@ -125,8 +130,9 @@ class Boardroom {
                         routeCallback(roomName) {
                             if (roomsConfig.BLACKLIST && roomsConfig.BLACKLIST.includes(roomName)) return Infinity;
                             const intel = Memory.inventory && Memory.inventory.rooms && Memory.inventory.rooms[roomName];
-                            if (intel && ((intel.owner && !intel.my) ||
-                                (intel.dangerUntil && Game.time < intel.dangerUntil) ||
+                            if (intel && ((intel.my && survival.isRoomDangerous(roomName)) ||
+                                (intel.owner && !intel.my) ||
+                                (intel.dangerUntil && Game.time < intel.dangerUntil && !intel.my) ||
                                 (intel.hostileTowers > 0 && !intel.my) || intel.invaderCores > 0)) return Infinity;
                             return 1;
                         }
@@ -178,8 +184,8 @@ class Boardroom {
             const creep = Game.creeps[name];
             const mem = creep.memory;
             // Die primäre Zuweisung bestimmt, zu welchem Raum ein Creep "gehört".
-            const assignedRoom = (mem.role === 'pioneer' && mem.targetRoom) ||
-                mem.office || mem.workRoom || mem.targetRoom || mem.homeRoom || creep.room.name;
+            const assignedRoom = mem.workRoom || mem.targetRoom ||
+                mem.office || mem.homeRoom || creep.room.name;
             if (!creepsByRoom[assignedRoom]) {
                 creepsByRoom[assignedRoom] = [];
             }

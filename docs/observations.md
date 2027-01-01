@@ -19,6 +19,13 @@ This log includes historical colonies, older code versions and operator reports.
 
 ## Entries
 
+- Date-Time (UTC): `2027-01-01T02:12:05Z`
+- Context: User supplied shard1 ticks `75899180`–`75899200` and a screenshot of `W7N8` showing `chemist_6293` near the lab area.
+- Observation: `W9N7` still had one Spawn site, no Spawn, and one Pioneer whose remaining life fell from 54 to 34 ticks. A Defender was spawned after an alert; CPU Bucket moved from 800 to 766 over 20 ticks. Source review found that the Boardroom waited for the Pioneer to disappear before requesting a replacement, and its route rejected an owned target while a historical `dangerUntil` was active. The survival threat cache compared a top-level tick that was never set, rescanning rooms for every Creep. The screenshot does not reveal the Chemist's carried resource or which nearby labs are built rather than construction sites.
+- Impact: A replacement Pioneer could arrive late or never spawn during a danger cooldown, leaving the first Spawn unfinished. Repeated threat scans add CPU load. A full Chemist with a blocked transfer or no available sink had no visible error explaining why it stood still.
+- Action: Request a replacement Pioneer once the last one has at most 400 ticks left, align route selection, `moveTo` and pre-entry checks on current visible threats in owned rooms, and cache room threats per tick. Group the HUD by work/target room. Extend `industryStatus('W7N8')` with built lab/site counts and Chemist cargo/errors; expose failed moves and transfers without discarding cargo.
+- Evidence: Local mocks cover early replacement, route callback, live danger, threat cache, lab energy, full-cargo no-sink and industry status. The actual Spawn progress, route and Chemist cargo require a fresh in-game `industryStatus('W7N8')` and expansion status after deployment.
+
 - Date-Time (UTC): `2027-01-01T02:03:03Z`
 - Context: User observed a Chemist standing beside an empty lab after the CPU recovery change.
 - Observation: Code inspection found no lab energy delivery in `role.chemist`; Haulers also do not target labs. The CPU recovery branch skipped all Chemist execution while the previously supplied bucket log remained far below 2000. No fresh room-specific `industryStatus()` output was available, so reagent stock and lab layout are unknown.
